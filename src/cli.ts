@@ -171,7 +171,7 @@ async function cmdSession(argv: string[]): Promise<void> {
       console.log("Dry-run session placeholder written to data/session.json (session id sess_dry_run).");
       console.log("No passkey prompt and no spend. For a real session, install kpass, log in, fund the wallet, then run:");
       console.log("  pnpm scout session create");
-      console.log("The live command is: kpass session create --separate --max-amount-per-tx 0.05 --max-total-amount 0.25 --ttl 1h --assets USDC --no-browser --output json");
+      console.log("The live command is: kpass session create --separate --max-amount-per-tx 0.05 --max-total-amount 0.25 --ttl 1h --assets USDC --output json");
       return;
     }
     const wait = values["no-wait"] !== true;

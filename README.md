@@ -54,7 +54,7 @@ kpass session execute \
   --url "<agent402 url>" \
   --method GET \
   --idempotency-key "<uuid>" \
-  --output json --no-interactive --no-browser
+  --output json --no-interactive
 ```
 
 Arguments are passed as an argv array. The merchant method is always set. Agent402 GET routes fail if the CLI's default POST is left in place. The idempotency key is a new UUID per payment.

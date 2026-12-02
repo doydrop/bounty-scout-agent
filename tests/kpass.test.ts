@@ -35,7 +35,7 @@ describe("kpass CLI payer", () => {
     assert.equal(args[args.indexOf("--session-id") + 1], "sess_live");
     assert.ok(args.includes("--output") && args.includes("json"));
     assert.ok(args.includes("--no-interactive"));
-    assert.ok(args.includes("--no-browser"));
+    assert.equal(args.includes("--no-browser"), false);
     assert.equal(args.includes("--body"), false);
     assert.equal(args.join(" ").includes("OPENSERV_API_KEY"), false);
     assert.equal(result.receipt.outcome, "paid");
@@ -102,7 +102,7 @@ describe("kpass CLI payer", () => {
     assert.equal(create[create.indexOf("--max-amount-per-tx") + 1], "0.05");
     assert.equal(create[create.indexOf("--max-total-amount") + 1], "0.25");
     assert.equal(create[create.indexOf("--ttl") + 1], "1h");
-    assert.equal(create.includes("--no-browser"), true);
+    assert.equal(create.includes("--no-browser"), false);
     const status = seen[1] ?? [];
     assert.ok(status.includes("--wait"));
     assert.equal(status[status.indexOf("--timeout") + 1], "300");

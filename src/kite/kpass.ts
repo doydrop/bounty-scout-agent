@@ -102,7 +102,6 @@ export class KpassCliPayer implements KitePayer {
       "--output",
       "json",
       "--no-interactive",
-      "--no-browser",
     ];
     if (req.headers && Object.keys(req.headers).length) {
       args.push("--headers", JSON.stringify(req.headers));
@@ -160,7 +159,6 @@ export async function createKiteSession(opts: SessionCreateOptions): Promise<Ses
     opts.ttl,
     "--assets",
     opts.assets,
-    "--no-browser",
     "--no-interactive",
     "--output",
     "json",
@@ -204,7 +202,7 @@ export async function fetchSessionStatus(opts: {
   wait: boolean;
 }): Promise<SessionCreateInfo> {
   const runner = opts.runner ?? spawnCommand(opts.bin ?? "kpass");
-  const args = ["session", "status", "--request-id", opts.requestId, "--output", "json", "--no-interactive", "--no-browser"];
+  const args = ["session", "status", "--request-id", opts.requestId, "--output", "json", "--no-interactive"];
   if (opts.wait) args.push("--wait", "--timeout", "300");
   const status = await runner(args, { timeoutMs: opts.wait ? 330_000 : 60_000, cwd: opts.cwd });
   let parsed: unknown;
@@ -223,7 +221,7 @@ export async function listActiveSessions(opts: {
 }): Promise<unknown> {
   const runner = opts.runner ?? spawnCommand(opts.bin ?? "kpass");
   const result = await runner(
-    ["session", "list", "--status", "active", "--output", "json", "--no-interactive", "--no-browser"],
+    ["session", "list", "--status", "active", "--output", "json", "--no-interactive"],
     { timeoutMs: 60_000, cwd: opts.cwd },
   );
   try {
