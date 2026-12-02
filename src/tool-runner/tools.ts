@@ -34,6 +34,14 @@ export interface ToolDefinition {
   description: string;
   parameters: ToolParameterSchema;
   strict: boolean;
+  /**
+   * Fields parseToolCall enforces before execution. This is deliberately
+   * narrower than parameters.required: SERV's strict mode requires EVERY
+   * declared property to be listed in required, so the schema lists them
+   * all — but the runner must still accept calls that omit the optional
+   * ones (dry-run fixtures, and any model that leaves them out).
+   */
+  execRequired: readonly string[];
 }
 
 export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
@@ -53,15 +61,20 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
           enum: ["search-lite", "search", "search-news"],
           description: "Which Agent402 search tool to call.",
         },
-        query: { type: "string", description: "Search query, max 400 characters.", maxLength: 400 },
-        count: { type: "integer", description: "Result count (search-lite max 5, search max 20, search-news max 50).", minimum: 1, maximum: 50 },
+        // Strict mode allows only a small set of schema keywords, so the
+        // numeric/string limits live in the descriptions (and are enforced
+        // again by buildToolRequest), not as maxLength/minimum/maximum.
+        query: { type: "string", description: "Search query, max 400 characters." },
+        count: { type: "integer", description: "Result count (search-lite max 5, search max 20, search-news max 50)." },
         freshness: { type: "string", enum: ["pd", "pw", "pm", "py"], description: "Freshness window: day, week, month, year." },
-        country: { type: "string", description: "Country code for search-news (max 8 characters).", maxLength: 8 },
+        country: { type: "string", description: "Country code for search-news (max 8 characters)." },
       },
-      required: ["tool", "query"],
+      // SERV strict mode: every declared property must be in required.
+      required: ["tool", "query", "count", "freshness", "country"],
       additionalProperties: false,
     },
     strict: true,
+    execRequired: ["tool", "query"],
   },
   {
     type: "function",
@@ -78,6 +91,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
       additionalProperties: false,
     },
     strict: true,
+    execRequired: ["url"],
   },
   {
     type: "function",
@@ -96,6 +110,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
       additionalProperties: false,
     },
     strict: true,
+    execRequired: ["url"],
   },
 ] as const;
 
@@ -141,7 +156,10 @@ export function parseToolCall(name: string, rawArguments: string): { input: Tool
     return { error: `bad_arguments: arguments for "${name}" are not valid JSON.` };
   }
   if (!isRecord(parsed)) return { error: `bad_arguments: arguments for "${name}" must be a JSON object.` };
-  for (const required of def.parameters.required) {
+  // Execution-time required fields only (see execRequired): the schema's
+  // `required` lists every property for SERV strict mode, but the runner
+  // must still accept calls that omit the optional ones.
+  for (const required of def.execRequired) {
     if (parsed[required] === undefined || parsed[required] === "") {
       return { error: `bad_arguments: "${name}" requires "${required}".` };
     }
