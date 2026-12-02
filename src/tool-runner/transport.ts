@@ -117,6 +117,18 @@ export function parseResponsesBody(body: unknown): GraphRunResponse {
  * Live mode requires the operator to set SERV_GRAPH_RUN_URL to the endpoint
  * confirmed against the live console.
  */
+/**
+ * SERV's Responses API requires a system prompt on the request
+ * (`instructions` field). Without it the run is rejected with HTTP 400
+ * ("A system prompt is required"). The same prompt is sent on every
+ * turn so a resumed request never loses it.
+ */
+const SCOUT_INSTRUCTIONS =
+  "You are Bounty Scout, an agent that finds and scores crypto bounties, " +
+  "contests, and short paid gigs. Use only the provided tools to search, " +
+  "fetch metadata, and extract pages. Stay within the stated budget and " +
+  "per-transaction cap, and finish with a short ranked digest of the best opportunities.";
+
 export class ResponsesApiTransport implements GraphRunTransport {
   constructor(
     private readonly opts: {
@@ -165,6 +177,7 @@ export class ResponsesApiTransport implements GraphRunTransport {
   async startRun(input: { graphId: string; input: string; tools: readonly ToolDefinition[] }): Promise<GraphRunResponse> {
     return this.post({
       model: this.opts.model,
+      instructions: SCOUT_INSTRUCTIONS,
       input: input.input,
       tools: input.tools,
       store: true,
@@ -179,6 +192,7 @@ export class ResponsesApiTransport implements GraphRunTransport {
   }): Promise<GraphRunResponse> {
     return this.post({
       model: this.opts.model,
+      instructions: SCOUT_INSTRUCTIONS,
       previous_response_id: input.previousResponseId,
       input: input.outputs,
       tools: input.tools,
