@@ -113,6 +113,10 @@ export async function runToolLoop(input: RunToolLoopInput): Promise<ToolLoopResu
   }
 
   let rounds = 0;
+  // SERV does not persist responses for resumption by id, so the loop
+  // replays the whole conversation on every turn: user message, each
+  // response's output items, then the function_call_output items.
+  const history: unknown[] = [{ role: "user", content: input.input }];
   while (resp.status === "waiting_for_tool") {
     rounds += 1;
     if (rounds > maxRounds) {
@@ -131,6 +135,16 @@ export async function runToolLoop(input: RunToolLoopInput): Promise<ToolLoopResu
         item.type === "function_call",
     );
     if (calls.length === 0) break;
+    for (const item of resp.output) {
+      if (item.type === "function_call") {
+        history.push({ type: "function_call", call_id: item.call_id, name: item.name, arguments: item.arguments });
+      } else if (item.type === "message") {
+        const text = (item as { text?: string }).text ?? "";
+        if (text) history.push({ type: "message", role: "assistant", content: text });
+      } else {
+        history.push(item);
+      }
+    }
 
     let pastDeadline = false;
     const outputs: FunctionCallOutput[] = [];
@@ -189,10 +203,10 @@ export async function runToolLoop(input: RunToolLoopInput): Promise<ToolLoopResu
         stoppedReason: "timeout",
       };
     }
+    for (const out of outputs) history.push(out);
     try {
       resp = await input.transport.submitToolOutputs({
-        previousResponseId: resp.id,
-        outputs,
+        input: history,
         tools: TOOL_DEFINITIONS,
       });
     } catch (err) {

@@ -11,9 +11,11 @@
  *   console docs' vocabulary exactly: POST /v1/responses with `model`,
  *   `input` and `tools`; the response `output` array carries `function_call`
  *   items (name + JSON arguments + call_id); the app executes the call and
- *   submits a `function_call_output` item (same call_id, string output) with
- *   `previous_response_id` to resume. A run that needs a tool pauses with
- *   WAITING FOR TOOL in the console.
+ *   submits a `function_call_output` item (same call_id, string output).
+ *   SERV does NOT persist responses: resuming with `previous_response_id`
+ *   fails (previous_response_not_found), so the runner replays the full
+ *   conversation as `input` on every turn instead. A run that needs a tool
+ *   pauses with WAITING FOR TOOL in the console.
  *
  * NOT VERIFIED — the one open gap (see TOOL-RUNNER.md):
  * - No public endpoint documents how a console-saved graph (e.g.
@@ -53,9 +55,14 @@ export interface FunctionCallOutput {
 
 export interface GraphRunTransport {
   startRun(input: { graphId: string; input: string; tools: readonly ToolDefinition[] }): Promise<GraphRunResponse>;
+  /**
+   * Submit tool results and continue the run. SERV does not persist
+   * responses for resumption by id (previous_response_id returns
+   * previous_response_not_found), so the caller replays the full
+   * conversation as `input` instead.
+   */
   submitToolOutputs(input: {
-    previousResponseId: string;
-    outputs: FunctionCallOutput[];
+    input: readonly unknown[];
     tools: readonly ToolDefinition[];
   }): Promise<GraphRunResponse>;
   /** No-cost auth check (GET /v1/models). Throws on 401 / network failure. */
@@ -186,15 +193,13 @@ export class ResponsesApiTransport implements GraphRunTransport {
   }
 
   async submitToolOutputs(input: {
-    previousResponseId: string;
-    outputs: FunctionCallOutput[];
+    input: readonly unknown[];
     tools: readonly ToolDefinition[];
   }): Promise<GraphRunResponse> {
     return this.post({
       model: this.opts.model,
       instructions: SCOUT_INSTRUCTIONS,
-      previous_response_id: input.previousResponseId,
-      input: input.outputs,
+      input: input.input,
       tools: input.tools,
       store: true,
     });
@@ -226,8 +231,8 @@ export class MockTransport implements GraphRunTransport {
     return { ...turn, id: turn.id || `resp_mock_${++this.counter}` };
   }
 
-  async submitToolOutputs(input: { previousResponseId: string }): Promise<GraphRunResponse> {
-    void input.previousResponseId;
+  async submitToolOutputs(_input: { input: readonly unknown[]; tools: readonly ToolDefinition[] }): Promise<GraphRunResponse> {
+    void _input;
     const turn = this.turns[this.index++];
     if (!turn) throw new Error("MockTransport ran out of scripted turns (submitToolOutputs).");
     return { ...turn, id: turn.id || `resp_mock_${++this.counter}` };
