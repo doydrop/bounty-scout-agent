@@ -12,6 +12,7 @@
   },
   "scripts": {
     "scout": "tsx src/cli.ts",
+    "tool-runner": "tsx src/tool-runner/cli.ts",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "demo": "bash scripts/demo.sh",
