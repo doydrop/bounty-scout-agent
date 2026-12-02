@@ -133,7 +133,7 @@ async function main(): Promise<void> {
   const apiKey = config.servApiKey ?? "";
   const transport = new ResponsesApiTransport({
     runUrl,
-    modelsUrl: `${config.servBaseUrl}/v1/models`,
+    modelsUrl: `${config.servBaseUrl}/models`,
     apiKey,
     model: config.servModel,
   });
