@@ -1,6 +1,6 @@
 {
-  "graphId": "6b101719e160a7cb115e43a0",
-  "servGraphId": "gr_ab13b0d4d98157b4",
+  "graphId": "gr_ab13b0d4d98157b4",
+  "consoleGraphId": "6b101719e160a7cb115e43a0",
   "name": "Ledger",
   "consoleUrl": "https://console.openserv.ai/graphs?graph=6b101719e160a7cb115e43a0",
   "description": "Guard graph for the paid nodes of the Bounty Scout graph (SERV Hackathon 02 Expansion Round). It guards spending for Bounty Scout's paid Agent402 calls (search-lite $0.008, search $0.01, search-news $0.01, meta $0.002, extract $0.01) under a $0.25 session budget, $0.05 per-transaction cap, and $0.01 slack.",
@@ -29,7 +29,7 @@
       "to": "stop_watch"
     }
   ],
-  "guardsGraphId": "6b1010f7e160a7cb115e438b",
+  "guardsGraphId": "gr_c39c9b7708838a75",
   "guards": [
     "paid_search",
     "paid_enrich",

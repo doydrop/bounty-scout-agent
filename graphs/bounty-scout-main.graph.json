@@ -1,6 +1,6 @@
 {
-  "graphId": "6b1010f7e160a7cb115e438b",
-  "servGraphId": "gr_c39c9b7708838a75",
+  "graphId": "gr_c39c9b7708838a75",
+  "consoleGraphId": "6b1010f7e160a7cb115e438b",
   "name": "Bounty Scout",
   "consoleUrl": "https://console.openserv.ai/graphs?graph=6b1010f7e160a7cb115e438b",
   "description": "A crypto-bounty scouting agent for the SERV Hackathon 02 Expansion Round. Solana-first, free or gas-only entry, max about 30 minutes effort per bounty. Budget default $0.25 total, per-transaction cap $0.05, slack $0.01.",
@@ -317,5 +317,5 @@
       "to": "quality_check"
     }
   ],
-  "ledgerGraphId": "6b101719e160a7cb115e43a0"
+  "ledgerGraphId": "gr_ab13b0d4d98157b4"
 }

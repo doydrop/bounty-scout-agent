@@ -6,11 +6,14 @@ import { z } from "zod";
  * The JSON files under graphs/ are the source of truth for nodes and
  * edges; these ids are the stable handles the code stamps on receipts,
  * and the spec test asserts the files agree with them.
+ *
+ * graphId is SERV's internal id (gr_...), the same id the tool-runner
+ * uses; consoleGraphId is the id in the console URL (?graph=...).
  */
-export const MAIN_GRAPH_ID = "6b1010f7e160a7cb115e438b";
-export const LEDGER_GRAPH_ID = "6b101719e160a7cb115e43a0";
-export const MAIN_SERV_GRAPH_ID = "gr_c39c9b7708838a75";
-export const LEDGER_SERV_GRAPH_ID = "gr_ab13b0d4d98157b4";
+export const MAIN_GRAPH_ID = "gr_c39c9b7708838a75";
+export const LEDGER_GRAPH_ID = "gr_ab13b0d4d98157b4";
+export const MAIN_CONSOLE_GRAPH_ID = "6b1010f7e160a7cb115e438b";
+export const LEDGER_CONSOLE_GRAPH_ID = "6b101719e160a7cb115e43a0";
 export const MAIN_GRAPH_CONSOLE_URL =
   "https://console.openserv.ai/graphs?graph=6b1010f7e160a7cb115e438b";
 export const LEDGER_GRAPH_CONSOLE_URL =
@@ -47,8 +50,8 @@ export type GraphEdge = z.infer<typeof GraphEdgeSchema>;
 
 export const GraphSpecSchema = z.object({
   graphId: z.string().min(1),
-  /** The graph id shown in the console UI (gr_...). */
-  servGraphId: z.string().min(1).optional(),
+  /** The id in the console URL (?graph=...). */
+  consoleGraphId: z.string().min(1).optional(),
   name: z.string().min(1),
   consoleUrl: z.string().url(),
   description: z.string().min(1),

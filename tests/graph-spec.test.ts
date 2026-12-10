@@ -5,12 +5,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import {
+  LEDGER_CONSOLE_GRAPH_ID,
   LEDGER_GRAPH_CONSOLE_URL,
   LEDGER_GRAPH_ID,
-  LEDGER_SERV_GRAPH_ID,
+  MAIN_CONSOLE_GRAPH_ID,
   MAIN_GRAPH_CONSOLE_URL,
   MAIN_GRAPH_ID,
-  MAIN_SERV_GRAPH_ID,
   graphNodeForTool,
   loadGraphPair,
   loadGraphSpec,
@@ -136,10 +136,15 @@ describe("graph spec", () => {
 
   it("records both console ids and marks inferred fields", () => {
     const { main, ledger } = loadGraphPair(mainPath, ledgerPath);
-    assert.equal(main.servGraphId, MAIN_SERV_GRAPH_ID);
-    assert.equal(main.servGraphId, "gr_c39c9b7708838a75");
-    assert.equal(ledger.servGraphId, LEDGER_SERV_GRAPH_ID);
-    assert.equal(ledger.servGraphId, "gr_ab13b0d4d98157b4");
+    // graphId is SERV's internal id; the URL id lives in consoleGraphId.
+    assert.equal(main.graphId, MAIN_GRAPH_ID);
+    assert.equal(main.graphId, "gr_c39c9b7708838a75");
+    assert.equal(main.consoleGraphId, MAIN_CONSOLE_GRAPH_ID);
+    assert.equal(main.consoleGraphId, "6b1010f7e160a7cb115e438b");
+    assert.equal(ledger.graphId, LEDGER_GRAPH_ID);
+    assert.equal(ledger.graphId, "gr_ab13b0d4d98157b4");
+    assert.equal(ledger.consoleGraphId, LEDGER_CONSOLE_GRAPH_ID);
+    assert.equal(ledger.consoleGraphId, "6b101719e160a7cb115e43a0");
     // Only ingest_criteria is fully verified from the console prompt
     // (SCRIPT, no model, full description); every other main node has
     // a truncated canvas description and/or an inferred model.
