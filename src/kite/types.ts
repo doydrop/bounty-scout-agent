@@ -24,6 +24,13 @@ export interface PaidResult {
 export interface KitePayer {
   execute(req: PaidRequest): Promise<PaidResult>;
   remainingBudgetUsd(): Promise<number>;
+  /**
+   * Link an externally built receipt (e.g. a planner refusal that never
+   * reached execute()) into this payer's hash chain, stamping the graph
+   * context. Optional: payers that do not chain leave it unimplemented
+   * and the receipt stays unlinked.
+   */
+  linkReceipt?(receipt: SpendReceipt): SpendReceipt;
 }
 
 export interface CommandResult {

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { formatAmount, microToUsd, parseUsd, usdToMicro } from "../money.js";
 import type { SpendOutcome, SpendReceipt } from "../types.js";
 import { resolveTool } from "../tools/catalog.js";
@@ -124,6 +124,63 @@ export function debitMicroForReceipt(listPriceUsd: number, receipt: SpendReceipt
   return usdToMicro(listPriceUsd);
 }
 
+/** prevHash of the first receipt in a chain (no predecessor). */
+export const GENESIS_PREV_HASH = "0".repeat(64);
+
+/**
+ * Canonical JSON of a receipt: all fields except `hash`, keys sorted.
+ * The hash covers this content, so any later edit to any field breaks it.
+ * `undefined` fields are dropped by JSON.stringify, so "absent" and
+ * "undefined" canonicalize the same way.
+ */
+export function canonicalReceiptJson(receipt: SpendReceipt): string {
+  const { hash: _ignored, ...rest } = receipt;
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(rest).sort()) {
+    sorted[key] = (rest as Record<string, unknown>)[key];
+  }
+  return JSON.stringify(sorted);
+}
+
+/** SHA-256 over the canonical receipt content (which includes prevHash). */
+export function receiptHash(receipt: SpendReceipt): string {
+  return createHash("sha256").update(canonicalReceiptJson(receipt), "utf8").digest("hex");
+}
+
+/** Link a receipt after `prevHash` and stamp its hash. Mutates the receipt. */
+export function chainReceipt(receipt: SpendReceipt, prevHash: string): SpendReceipt {
+  receipt.prevHash = prevHash;
+  receipt.hash = receiptHash(receipt);
+  return receipt;
+}
+
+export type ReceiptChainVerification =
+  | { ok: true }
+  | { ok: false; index: number; reason: "hash_mismatch" | "prev_hash_mismatch" };
+
+/**
+ * Recompute every hash and check every link. Fails at the first receipt
+ * whose stored hash does not match its content, or whose prevHash does
+ * not equal the previous receipt's hash (genesis for index 0).
+ */
+export function verifyReceiptChain(receipts: readonly SpendReceipt[]): ReceiptChainVerification {
+  let prev = GENESIS_PREV_HASH;
+  for (let i = 0; i < receipts.length; i++) {
+    const receipt = receipts[i];
+    if (receipt === undefined) {
+      return { ok: false, index: i, reason: "prev_hash_mismatch" };
+    }
+    if (receipt.prevHash !== prev) {
+      return { ok: false, index: i, reason: "prev_hash_mismatch" };
+    }
+    if (receipt.hash !== receiptHash(receipt)) {
+      return { ok: false, index: i, reason: "hash_mismatch" };
+    }
+    prev = receipt.hash as string;
+  }
+  return { ok: true };
+}
+
 export function blankReceipt(partial: {
   tool: string;
   url: string;
@@ -164,21 +221,66 @@ function stamp(receipt: SpendReceipt, ledger: BudgetLedger): SpendReceipt {
  * (the call was attempted) unless the error opts out.
  */
 export class BudgetedPayer implements KitePayer {
+  /** Hash of the last receipt this payer chained; genesis before the first. */
+  private lastHash = GENESIS_PREV_HASH;
+
   constructor(
     private readonly inner: KitePayer,
     readonly ledger: BudgetLedger,
-    private readonly opts: { sessionId?: string; now?: () => Date } = {},
+    private readonly opts: {
+      sessionId?: string;
+      now?: () => Date;
+      /**
+       * Console graph id to stamp on every receipt (e.g. the main graph).
+       * Unset until the caller wires the real console graph.
+       */
+      graphId?: string;
+      /**
+       * Graph node for a receipt: a fixed node id, or a mapper from the
+       * receipt's tool id to its node in the console graph. Unset until
+       * the caller wires the real console node names.
+       */
+      graphNode?: string | ((tool: string) => string | undefined);
+    } = {},
   ) {}
 
   async remainingBudgetUsd(): Promise<number> {
     return this.ledger.remainingUsd();
   }
 
+  /**
+   * Stamp the graph context and link this receipt into the hash chain.
+   * Call after every other receipt mutation, so the hash covers the
+   * final receipt content. Advances the chain to this receipt's hash.
+   */
+  linkReceipt(receipt: SpendReceipt): SpendReceipt {
+    if (this.opts.graphId !== undefined) receipt.graphId = this.opts.graphId;
+    const node =
+      typeof this.opts.graphNode === "function"
+        ? this.opts.graphNode(receipt.tool)
+        : this.opts.graphNode;
+    if (node !== undefined) receipt.graphNode = node;
+    receipt.prevHash = this.lastHash;
+    receipt.hash = receiptHash(receipt);
+    this.lastHash = receipt.hash;
+    return receipt;
+  }
+
+  /**
+   * Stamp ledger totals, then link the receipt into the hash chain.
+   * Runs last, after every other receipt mutation, so the hash covers
+   * the final receipt content.
+   */
+  private finish(receipt: SpendReceipt): SpendReceipt {
+    stamp(receipt, this.ledger);
+    return this.linkReceipt(receipt);
+  }
+
   async execute(req: PaidRequest): Promise<PaidResult> {
     const tool = resolveTool(req.url);
     const now = this.opts.now ?? (() => new Date());
     if (!tool) {
-      const receipt = stamp(
+      const receipt = this.finish(
         blankReceipt({
           tool: "unknown",
           url: req.url,
@@ -190,7 +292,6 @@ export class BudgetedPayer implements KitePayer {
           sessionId: req.sessionId ?? this.opts.sessionId,
           now: now(),
         }),
-        this.ledger,
       );
       return { ok: false, merchantStatus: 0, body: null, receipt, raw: null };
     }
@@ -205,7 +306,7 @@ export class BudgetedPayer implements KitePayer {
           : gate === "stopped"
             ? `Not sent. Spending is stopped (${this.ledger.stopReason ?? "budget"}).`
             : `Not sent. List price ${tool.listPriceUsd} plus slack would exceed the remaining cap.`;
-      const receipt = stamp(
+      const receipt = this.finish(
         blankReceipt({
           tool: tool.id,
           url: req.url,
@@ -218,7 +319,6 @@ export class BudgetedPayer implements KitePayer {
           sessionId: req.sessionId ?? this.opts.sessionId,
           now: now(),
         }),
-        this.ledger,
       );
       return { ok: false, merchantStatus: 0, body: null, receipt, raw: null };
     }
@@ -239,28 +339,26 @@ export class BudgetedPayer implements KitePayer {
           result.receipt.outcome = "session_exhausted";
         }
       }
-      stamp(result.receipt, this.ledger);
+      this.finish(result.receipt);
       return result;
     } catch (err) {
       if (err instanceof PayerError && !err.debit) throw err;
       this.ledger.debit(usdToMicro(tool.listPriceUsd));
-      const receipt = stamp(
-        blankReceipt({
-          tool: tool.id,
-          url: req.url,
-          method: req.method,
-          outcome: "failed",
-          idempotencyKey: req.idempotencyKey,
-          listPriceUsd: tool.listPriceUsd,
-          errorCode: "payer_error",
-          detail: err instanceof Error ? err.message : "Payer failed before a receipt.",
-          sessionId: req.sessionId ?? this.opts.sessionId,
-          now: now(),
-        }),
-        this.ledger,
-      );
+      const receipt = blankReceipt({
+        tool: tool.id,
+        url: req.url,
+        method: req.method,
+        outcome: "failed",
+        idempotencyKey: req.idempotencyKey,
+        listPriceUsd: tool.listPriceUsd,
+        errorCode: "payer_error",
+        detail: err instanceof Error ? err.message : "Payer failed before a receipt.",
+        sessionId: req.sessionId ?? this.opts.sessionId,
+        now: now(),
+      });
+      // Set before finish(): the hash must cover the paid amount.
       receipt.paidAmount = formatAmount(usdToMicro(tool.listPriceUsd));
-      return { ok: false, merchantStatus: 0, body: null, receipt, raw: null };
+      return { ok: false, merchantStatus: 0, body: null, receipt: this.finish(receipt), raw: null };
     }
   }
 }

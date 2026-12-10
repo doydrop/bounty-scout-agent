@@ -91,6 +91,10 @@ export async function runScout(input: RunScoutInput): Promise<RunRecord> {
     });
     receipt.spentTotal = formatAmount(input.ledger.spentMicro);
     receipt.maxTotal = formatAmount(input.ledger.capMicro);
+    // Refusals never reach payer.execute(), so they would otherwise
+    // stay outside the hash chain. Link them in the same order they
+    // are recorded; payers without a chain leave them unlinked.
+    input.payer.linkReceipt?.(receipt);
     record(receipt);
   };
 
