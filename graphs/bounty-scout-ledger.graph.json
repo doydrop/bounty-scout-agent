@@ -1,0 +1,37 @@
+{
+  "graphId": "gr_ab13b0d4d98157b4",
+  "consoleGraphId": "6b101719e160a7cb115e43a0",
+  "name": "Ledger",
+  "consoleUrl": "https://console.openserv.ai/graphs?graph=6b101719e160a7cb115e43a0",
+  "description": "Guard graph for the paid nodes of the Bounty Scout graph (SERV Hackathon 02 Expansion Round). It guards spending for Bounty Scout's paid Agent402 calls (search-lite $0.008, search $0.01, search-news $0.01, meta $0.002, extract $0.01) under a $0.25 session budget, $0.05 per-transaction cap, and $0.01 slack.",
+  "nodes": [
+    {
+      "description": "Log every call, paid or refused: time, tool, URL, list price, amount paid, running total, merchant status, transaction reference. Append each entry to the receipt log table used by Bounty Scout's apply_rules digest.",
+      "id": "receipt_log",
+      "model": null,
+      "paid": false,
+      "step": 1,
+      "type": "SCRIPT"
+    },
+    {
+      "description": "Stop spending when any of these occur: session_total_exceeded, session_expired, session_not_found, 8 minutes elapsed, or per-transaction cap exceeded. When spending stops, the run keeps scoring what it already has (no new paid calls, no new fetches).",
+      "id": "stop_watch",
+      "model": null,
+      "paid": false,
+      "step": 2,
+      "type": "SCRIPT"
+    }
+  ],
+  "edges": [
+    {
+      "from": "receipt_log",
+      "to": "stop_watch"
+    }
+  ],
+  "guardsGraphId": "gr_c39c9b7708838a75",
+  "guards": [
+    "paid_search",
+    "paid_enrich",
+    "conditional_enrichment"
+  ]
+}

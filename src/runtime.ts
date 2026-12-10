@@ -1,5 +1,6 @@
 import path from "node:path";
 import { BudgetedPayer, BudgetLedger, runCapUsd } from "./kite/budget.js";
+import { MAIN_GRAPH_ID, graphNodeForTool } from "./graph/spec.js";
 import { PassportHttpPayer } from "./kite/http.js";
 import { KpassCliPayer, listActiveSessions } from "./kite/kpass.js";
 import { FixturePayer, loadDryRunFixture } from "./kite/mock.js";
@@ -130,7 +131,13 @@ export function createRuntime(config: AppConfig): Runtime {
       const ledger = BudgetLedger.fromUsd(numbers.capUsd, perTxUsd, config.slackUsd);
       if (numbers.sessionSpentUsd > 0) ledger.spentMicro = usdToMicro(numbers.sessionSpentUsd);
       const sessionId = config.mode === "dry-run" ? config.kiteSessionId ?? "sess_dry_run" : config.kiteSessionId;
-      const payer = new BudgetedPayer(makeInner(config, sessionId ?? "", numbers.capUsd), ledger, { sessionId });
+      const payer = new BudgetedPayer(makeInner(config, sessionId ?? "", numbers.capUsd), ledger, {
+        sessionId,
+        // Every receipt is stamped with the console graph it ran under,
+        // and the paid node that executed it (paid_search / paid_enrich).
+        graphId: MAIN_GRAPH_ID,
+        graphNode: graphNodeForTool,
+      });
       const record = await runScout({
         mode: config.mode,
         servModel: config.mode === "dry-run" ? `${config.servModel} (fixture)` : config.servModel,

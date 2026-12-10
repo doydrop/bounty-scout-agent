@@ -79,6 +79,14 @@ export interface SpendReceipt {
    * The ledger does not debit these.
    */
   prePayment?: boolean;
+  /** Console graph this receipt was created under (OpenServ Graph Sharding). */
+  graphId?: string;
+  /** Graph node that produced this receipt (e.g. the paid-search step). */
+  graphNode?: string;
+  /** SHA-256 hash of the previous receipt in the chain; "0"*64 for the first. */
+  prevHash?: string;
+  /** SHA-256 over the canonical receipt content (all fields except `hash`) + prevHash. */
+  hash?: string;
 }
 
 export interface BudgetSnapshot {
