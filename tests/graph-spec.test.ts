@@ -7,8 +7,10 @@ import { describe, it } from "node:test";
 import {
   LEDGER_GRAPH_CONSOLE_URL,
   LEDGER_GRAPH_ID,
+  LEDGER_SERV_GRAPH_ID,
   MAIN_GRAPH_CONSOLE_URL,
   MAIN_GRAPH_ID,
+  MAIN_SERV_GRAPH_ID,
   graphNodeForTool,
   loadGraphPair,
   loadGraphSpec,
@@ -130,6 +132,49 @@ describe("graph spec", () => {
       ["receipt_log->stop_watch"],
     );
     assert.deepEqual(ledger.guards, ["paid_search", "paid_enrich", "conditional_enrichment"]);
+  });
+
+  it("records both console ids and marks inferred fields", () => {
+    const { main, ledger } = loadGraphPair(mainPath, ledgerPath);
+    assert.equal(main.servGraphId, MAIN_SERV_GRAPH_ID);
+    assert.equal(main.servGraphId, "gr_c39c9b7708838a75");
+    assert.equal(ledger.servGraphId, LEDGER_SERV_GRAPH_ID);
+    assert.equal(ledger.servGraphId, "gr_ab13b0d4d98157b4");
+    // Only ingest_criteria is fully verified from the console prompt
+    // (SCRIPT, no model, full description); every other main node has
+    // a truncated canvas description and/or an inferred model.
+    assert.deepEqual(
+      main.nodes.filter((node) => node.inferred).map((node) => node.id),
+      [
+        "scout_plan",
+        "search_cursor",
+        "select_search_calls",
+        "budget_gate",
+        "paid_search",
+        "scout_select",
+        "enrichment_cursor",
+        "select_enrichment_calls",
+        "paid_enrich",
+        "assess_enrichment_content",
+        "eligibility_cursor",
+        "enrichment_eligibility",
+        "conditional_enrichment",
+        "scout_score",
+        "compute_deadline_status",
+        "risk_cursor",
+        "risk_tier",
+        "apply_rules",
+        "ledger",
+        "check_digest_structure",
+        "quality_check",
+      ],
+    );
+    // receipt_log is fully verified from the ledger prompt; stop_watch's
+    // description is truncated in the screenshots.
+    assert.deepEqual(
+      ledger.nodes.filter((node) => node.inferred).map((node) => node.id),
+      ["stop_watch"],
+    );
   });
 
   it("rejects an edge to a node that does not exist", () => {

@@ -9,6 +9,8 @@ import { z } from "zod";
  */
 export const MAIN_GRAPH_ID = "6b1010f7e160a7cb115e438b";
 export const LEDGER_GRAPH_ID = "6b101719e160a7cb115e43a0";
+export const MAIN_SERV_GRAPH_ID = "gr_c39c9b7708838a75";
+export const LEDGER_SERV_GRAPH_ID = "gr_ab13b0d4d98157b4";
 export const MAIN_GRAPH_CONSOLE_URL =
   "https://console.openserv.ai/graphs?graph=6b1010f7e160a7cb115e438b";
 export const LEDGER_GRAPH_CONSOLE_URL =
@@ -29,6 +31,9 @@ export const GraphNodeSchema = z.object({
   paid: z.boolean().default(false),
   reasoningEffort: z.string().min(1).optional(),
   description: z.string().min(1),
+  /** True when any content of this node (model, description tail) is
+   * inferred rather than read directly from the console. */
+  inferred: z.boolean().optional(),
 });
 export type GraphNode = z.infer<typeof GraphNodeSchema>;
 
@@ -42,6 +47,8 @@ export type GraphEdge = z.infer<typeof GraphEdgeSchema>;
 
 export const GraphSpecSchema = z.object({
   graphId: z.string().min(1),
+  /** The graph id shown in the console UI (gr_...). */
+  servGraphId: z.string().min(1).optional(),
   name: z.string().min(1),
   consoleUrl: z.string().url(),
   description: z.string().min(1),

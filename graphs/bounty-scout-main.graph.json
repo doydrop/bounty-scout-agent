@@ -1,1 +1,321 @@
-{"consoleUrl":"https://console.openserv.ai/graphs?graph=6b1010f7e160a7cb115e438b","description":"A crypto-bounty scouting agent for the SERV Hackathon 02 Expansion Round. Solana-first, free or gas-only entry, max about 30 minutes effort per bounty. Budget default $0.25 total, per-transaction cap $0.05, slack $0.01.","edges":[{"from":"ingest_criteria","to":"scout_plan"},{"from":"scout_plan","to":"search_cursor"},{"from":"search_cursor","to":"select_search_calls"},{"from":"select_search_calls","label":"more","to":"search_cursor"},{"from":"select_search_calls","label":"done","to":"budget_gate"},{"from":"budget_gate","to":"paid_search"},{"from":"paid_search","to":"scout_select"},{"from":"scout_select","to":"enrichment_cursor"},{"from":"enrichment_cursor","to":"select_enrichment_calls"},{"from":"select_enrichment_calls","label":"more","to":"enrichment_cursor"},{"from":"select_enrichment_calls","label":"done","to":"paid_enrich"},{"from":"paid_enrich","to":"assess_enrichment_content"},{"from":"assess_enrichment_content","to":"eligibility_cursor"},{"from":"eligibility_cursor","to":"enrichment_eligibility"},{"from":"enrichment_eligibility","label":"more","to":"eligibility_cursor"},{"from":"enrichment_eligibility","label":"done","to":"conditional_enrichment"},{"from":"conditional_enrichment","to":"scout_score"},{"from":"scout_score","to":"compute_deadline_status"},{"from":"compute_deadline_status","to":"risk_cursor"},{"from":"risk_cursor","to":"risk_tier"},{"from":"risk_tier","label":"more","to":"risk_cursor"},{"from":"risk_tier","label":"done","to":"apply_rules"},{"from":"apply_rules","to":"ledger"},{"from":"ledger","to":"check_digest_structure"},{"from":"check_digest_structure","to":"quality_check"}],"graphId":"6b1010f7e160a7cb115e438b","ledgerGraphId":"6b101719e160a7cb115e43a0","name":"Bounty Scout","nodes":[{"description":"Validate the supplied budget and session inputs and produce normalized Solana-first scouting criteria and initial cap state.","id":"ingest_criteria","model":null,"paid":false,"step":1,"type":"SCRIPT"},{"description":"Prepare up to three named search-call candidates with catalog identifiers, arguments, listed prices, usefulness evidence, and rationale.","id":"scout_plan","model":"gpt-5.4-mini","paid":false,"reasoningEffort":"low","step":2,"type":"AGENT"},{"description":"Visit each prepared search candidate in order, record the prior candidate's run/reject judgment by its zero-based index, and continue while candidates remain.","id":"search_cursor","model":null,"paid":false,"step":3,"type":"SCRIPT"},{"description":"Judge run or reject for the single current search candidate only, based on its usefulness and suitability evidence.","id":"select_search_calls","model":"jev","paid":false,"step":4,"type":"DECISION"},{"description":"Apply exact search-call authorization rules to every run-disposition candidate, refusing calls when list price plus slack exceeds the remaining cap or list price exceeds the per-transaction cap.","id":"budget_gate","model":null,"paid":false,"step":5,"type":"SCRIPT"},{"description":"Consume supplied offline Agent402 call records matched by exact toolId and query. Preserve URL findings and record a receipt per call.","id":"paid_search","model":null,"paid":true,"step":6,"type":"SCRIPT"},{"description":"Prepare URL-specific meta, extract, or no-enrichment candidate evidence from supplied search-result URLs without fetching URLs absent from the results.","id":"scout_select","model":"gpt-5.4-mini","paid":false,"reasoningEffort":"low","step":7,"type":"AGENT"},{"description":"Visit each enrichment candidate once. Record the previous candidate's finite meta/extract/skip decision by URL, and continue while candidates remain.","id":"enrichment_cursor","model":null,"paid":false,"step":8,"type":"SCRIPT"},{"description":"Select meta, extract or skip for only the current enrichment URL candidate from its supplied usefulness evidence.","id":"select_enrichment_calls","model":"jev","paid":false,"step":9,"type":"DECISION"},{"description":"Gate URL-specific enrichment, consuming supplied offline meta/extract call records without live spending. Record a receipt per call.","id":"paid_enrich","model":null,"paid":true,"step":10,"type":"SCRIPT"},{"description":"Analyze each URL's extraction and document identity separately, preserving URL-addressed evidence about thin pages and document identity.","id":"assess_enrichment_content","model":"gpt-5.4-mini","paid":false,"reasoningEffort":"low","step":11,"type":"AGENT"},{"description":"Visit every enrichment URL record, accumulate only its independent render and PDF eligibility judgments, and continue while records remain.","id":"eligibility_cursor","model":null,"paid":false,"step":12,"type":"SCRIPT"},{"description":"Judge rendering and PDF eligibility independently for only the current URL record. Consult the collection evidence for the decision.","id":"enrichment_eligibility","model":"jev","paid":false,"step":13,"type":"DECISION"},{"description":"For eligible URL-specific supplemental operations, consume supplied offline render or PDF call records and preserve their results.","id":"conditional_enrichment","model":null,"paid":true,"step":14,"type":"SCRIPT"},{"description":"Assess every listing, preserving stable unique id, title, source, rationale and numeric provenance in scoredListings.","id":"scout_score","model":"gpt-5.4-mini","paid":false,"reasoningEffort":"low","step":15,"type":"AGENT"},{"description":"Compare the typed deadlineOpenAt and deadlineTime timestamps with referenceTime, using the run's reference time to mark each deadline open or closed.","id":"compute_deadline_status","model":null,"paid":false,"step":16,"type":"SCRIPT"},{"description":"Iterate every listing exactly once. Record the prior current listing's final risk decision, and continue while an unclassified listing remains.","id":"risk_cursor","model":null,"paid":false,"step":17,"type":"SCRIPT"},{"description":"Classify only the current addressed listing using the supplied legitimacy, upfront-SOL, host familiarity, and deadline evidence.","id":"risk_tier","model":"jev","paid":false,"step":18,"type":"DECISION"},{"description":"Calculate the specified weighted overall scores, exclude listings below the legitimacy threshold or with DROP risk, then sort and render the digest.","id":"apply_rules","model":null,"paid":false,"step":19,"type":"SCRIPT"},{"description":"Record every paid or refused call with time, tool, URL, list price, amount paid, running total, merchant status, and transaction reference.","id":"ledger","model":null,"paid":false,"step":20,"type":"SCRIPT"},{"description":"Check the digest and ledger artifacts for required structural fields, listing-source references, and numeric-provenance completeness.","id":"check_digest_structure","model":null,"paid":false,"step":21,"type":"SCRIPT"},{"description":"Review the digest, ledger, listing evidence, and structural checks for substantive completeness and source coverage.","id":"quality_check","model":"nano","paid":false,"step":22,"type":"AGENT"}]}
+{
+  "graphId": "6b1010f7e160a7cb115e438b",
+  "servGraphId": "gr_c39c9b7708838a75",
+  "name": "Bounty Scout",
+  "consoleUrl": "https://console.openserv.ai/graphs?graph=6b1010f7e160a7cb115e438b",
+  "description": "A crypto-bounty scouting agent for the SERV Hackathon 02 Expansion Round. Solana-first, free or gas-only entry, max about 30 minutes effort per bounty. Budget default $0.25 total, per-transaction cap $0.05, slack $0.01.",
+  "nodes": [
+    {
+      "description": "Validate the supplied budget and session inputs and produce normalized Solana-first scouting criteria and initial cap state.",
+      "id": "ingest_criteria",
+      "model": null,
+      "paid": false,
+      "step": 1,
+      "type": "SCRIPT"
+    },
+    {
+      "description": "Prepare up to three named search-call candidates with catalog identifiers, arguments, listed prices, usefulness evidence, and rationale.",
+      "id": "scout_plan",
+      "model": "gpt-5.4-mini",
+      "paid": false,
+      "reasoningEffort": "low",
+      "step": 2,
+      "type": "AGENT",
+      "inferred": true
+    },
+    {
+      "description": "Visit each prepared search candidate in order, record the prior candidate's run/reject judgment by its zero-based index, and continue while candidates remain.",
+      "id": "search_cursor",
+      "model": null,
+      "paid": false,
+      "step": 3,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Judge run or reject for the single current search candidate only, based on its usefulness and suitability evidence.",
+      "id": "select_search_calls",
+      "model": "jev",
+      "paid": false,
+      "step": 4,
+      "type": "DECISION",
+      "inferred": true
+    },
+    {
+      "description": "Apply exact search-call authorization rules to every run-disposition candidate, refusing calls when list price plus slack exceeds the remaining cap or list price exceeds the per-transaction cap.",
+      "id": "budget_gate",
+      "model": null,
+      "paid": false,
+      "step": 5,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Consume supplied offline Agent402 call records matched by exact toolId and query. Preserve URL findings and record a receipt per call.",
+      "id": "paid_search",
+      "model": null,
+      "paid": true,
+      "step": 6,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Prepare URL-specific meta, extract, or no-enrichment candidate evidence from supplied search-result URLs without fetching URLs absent from the results.",
+      "id": "scout_select",
+      "model": "gpt-5.4-mini",
+      "paid": false,
+      "reasoningEffort": "low",
+      "step": 7,
+      "type": "AGENT",
+      "inferred": true
+    },
+    {
+      "description": "Visit each enrichment candidate once. Record the previous candidate's finite meta/extract/skip decision by URL, and continue while candidates remain.",
+      "id": "enrichment_cursor",
+      "model": null,
+      "paid": false,
+      "step": 8,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Select meta, extract or skip for only the current enrichment URL candidate from its supplied usefulness evidence.",
+      "id": "select_enrichment_calls",
+      "model": "jev",
+      "paid": false,
+      "step": 9,
+      "type": "DECISION",
+      "inferred": true
+    },
+    {
+      "description": "Gate URL-specific enrichment, consuming supplied offline meta/extract call records without live spending. Record a receipt per call.",
+      "id": "paid_enrich",
+      "model": null,
+      "paid": true,
+      "step": 10,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Analyze each URL's extraction and document identity separately, preserving URL-addressed evidence about thin pages and document identity.",
+      "id": "assess_enrichment_content",
+      "model": "gpt-5.4-mini",
+      "paid": false,
+      "reasoningEffort": "low",
+      "step": 11,
+      "type": "AGENT",
+      "inferred": true
+    },
+    {
+      "description": "Visit every enrichment URL record, accumulate only its independent render and PDF eligibility judgments, and continue while records remain.",
+      "id": "eligibility_cursor",
+      "model": null,
+      "paid": false,
+      "step": 12,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Judge rendering and PDF eligibility independently for only the current URL record. Consult the collection evidence for the decision.",
+      "id": "enrichment_eligibility",
+      "model": "jev",
+      "paid": false,
+      "step": 13,
+      "type": "DECISION",
+      "inferred": true
+    },
+    {
+      "description": "For eligible URL-specific supplemental operations, consume supplied offline render or PDF call records and preserve their results.",
+      "id": "conditional_enrichment",
+      "model": null,
+      "paid": true,
+      "step": 14,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Assess every listing, preserving stable unique id, title, source, rationale and numeric provenance in scoredListings.",
+      "id": "scout_score",
+      "model": "gpt-5.4-mini",
+      "paid": false,
+      "reasoningEffort": "low",
+      "step": 15,
+      "type": "AGENT",
+      "inferred": true
+    },
+    {
+      "description": "Compare the typed deadlineOpenAt and deadlineTime timestamps with referenceTime, using the run's reference time to mark each deadline open or closed.",
+      "id": "compute_deadline_status",
+      "model": null,
+      "paid": false,
+      "step": 16,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Iterate every listing exactly once. Record the prior current listing's final risk decision, and continue while an unclassified listing remains.",
+      "id": "risk_cursor",
+      "model": null,
+      "paid": false,
+      "step": 17,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Classify only the current addressed listing using the supplied legitimacy, upfront-SOL, host familiarity, and deadline evidence.",
+      "id": "risk_tier",
+      "model": "jev",
+      "paid": false,
+      "step": 18,
+      "type": "DECISION",
+      "inferred": true
+    },
+    {
+      "description": "Calculate the specified weighted overall scores, exclude listings below the legitimacy threshold or with DROP risk, then sort and render the digest.",
+      "id": "apply_rules",
+      "model": null,
+      "paid": false,
+      "step": 19,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Record every paid or refused call with time, tool, URL, list price, amount paid, running total, merchant status, and transaction reference.",
+      "id": "ledger",
+      "model": null,
+      "paid": false,
+      "step": 20,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Check the digest and ledger artifacts for required structural fields, listing-source references, and numeric-provenance completeness.",
+      "id": "check_digest_structure",
+      "model": null,
+      "paid": false,
+      "step": 21,
+      "type": "SCRIPT",
+      "inferred": true
+    },
+    {
+      "description": "Review the digest, ledger, listing evidence, and structural checks for substantive completeness and source coverage.",
+      "id": "quality_check",
+      "model": "nano",
+      "paid": false,
+      "step": 22,
+      "type": "AGENT",
+      "inferred": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "ingest_criteria",
+      "to": "scout_plan"
+    },
+    {
+      "from": "scout_plan",
+      "to": "search_cursor"
+    },
+    {
+      "from": "search_cursor",
+      "to": "select_search_calls"
+    },
+    {
+      "from": "select_search_calls",
+      "label": "more",
+      "to": "search_cursor"
+    },
+    {
+      "from": "select_search_calls",
+      "label": "done",
+      "to": "budget_gate"
+    },
+    {
+      "from": "budget_gate",
+      "to": "paid_search"
+    },
+    {
+      "from": "paid_search",
+      "to": "scout_select"
+    },
+    {
+      "from": "scout_select",
+      "to": "enrichment_cursor"
+    },
+    {
+      "from": "enrichment_cursor",
+      "to": "select_enrichment_calls"
+    },
+    {
+      "from": "select_enrichment_calls",
+      "label": "more",
+      "to": "enrichment_cursor"
+    },
+    {
+      "from": "select_enrichment_calls",
+      "label": "done",
+      "to": "paid_enrich"
+    },
+    {
+      "from": "paid_enrich",
+      "to": "assess_enrichment_content"
+    },
+    {
+      "from": "assess_enrichment_content",
+      "to": "eligibility_cursor"
+    },
+    {
+      "from": "eligibility_cursor",
+      "to": "enrichment_eligibility"
+    },
+    {
+      "from": "enrichment_eligibility",
+      "label": "more",
+      "to": "eligibility_cursor"
+    },
+    {
+      "from": "enrichment_eligibility",
+      "label": "done",
+      "to": "conditional_enrichment"
+    },
+    {
+      "from": "conditional_enrichment",
+      "to": "scout_score"
+    },
+    {
+      "from": "scout_score",
+      "to": "compute_deadline_status"
+    },
+    {
+      "from": "compute_deadline_status",
+      "to": "risk_cursor"
+    },
+    {
+      "from": "risk_cursor",
+      "to": "risk_tier"
+    },
+    {
+      "from": "risk_tier",
+      "label": "more",
+      "to": "risk_cursor"
+    },
+    {
+      "from": "risk_tier",
+      "label": "done",
+      "to": "apply_rules"
+    },
+    {
+      "from": "apply_rules",
+      "to": "ledger"
+    },
+    {
+      "from": "ledger",
+      "to": "check_digest_structure"
+    },
+    {
+      "from": "check_digest_structure",
+      "to": "quality_check"
+    }
+  ],
+  "ledgerGraphId": "6b101719e160a7cb115e43a0"
+}
