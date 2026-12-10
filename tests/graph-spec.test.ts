@@ -145,40 +145,34 @@ describe("graph spec", () => {
     assert.equal(ledger.graphId, "gr_ab13b0d4d98157b4");
     assert.equal(ledger.consoleGraphId, LEDGER_CONSOLE_GRAPH_ID);
     assert.equal(ledger.consoleGraphId, "6b101719e160a7cb115e43a0");
-    // Only ingest_criteria is fully verified from the console prompt
-    // (SCRIPT, no model, full description); every other main node has
-    // a truncated canvas description and/or an inferred model.
+    // Only the console-added cursor/decision nodes are still inferred
+    // (their descriptions are completed from truncated canvas text and
+    // their models are not in the prompt), plus quality_check, whose
+    // model name is not stated in the prompt ("smaller LLM model").
+    // The 10 prompt steps are confirmed verbatim from the Raw prompt,
+    // including risk_tier's Jev model and the ledger step's description
+    // from the prompt's Guard rules section.
     assert.deepEqual(
       main.nodes.filter((node) => node.inferred).map((node) => node.id),
       [
-        "scout_plan",
         "search_cursor",
         "select_search_calls",
-        "budget_gate",
-        "paid_search",
-        "scout_select",
         "enrichment_cursor",
         "select_enrichment_calls",
-        "paid_enrich",
         "assess_enrichment_content",
         "eligibility_cursor",
         "enrichment_eligibility",
         "conditional_enrichment",
-        "scout_score",
         "compute_deadline_status",
         "risk_cursor",
-        "risk_tier",
-        "apply_rules",
-        "ledger",
         "check_digest_structure",
         "quality_check",
       ],
     );
-    // receipt_log is fully verified from the ledger prompt; stop_watch's
-    // description is truncated in the screenshots.
+    // Both ledger steps are confirmed verbatim from the Raw prompt.
     assert.deepEqual(
       ledger.nodes.filter((node) => node.inferred).map((node) => node.id),
-      ["stop_watch"],
+      [],
     );
   });
 

@@ -14,13 +14,12 @@
       "type": "SCRIPT"
     },
     {
-      "description": "Stop new paid calls and fetches on a stopping session status, when running_total reaches the $0.25 session budget, when 8 minutes pass, or when the per-transaction cap is exceeded. The run continues scoring from data already collected.",
+      "description": "Stop spending when any of these occur: session_total_exceeded, session_expired, session_not_found, 8 minutes elapsed, or per-transaction cap exceeded. When spending stops, the run keeps scoring what it already has (no new paid calls, no new fetches).",
       "id": "stop_watch",
       "model": null,
       "paid": false,
       "step": 2,
-      "type": "SCRIPT",
-      "inferred": true
+      "type": "SCRIPT"
     }
   ],
   "edges": [

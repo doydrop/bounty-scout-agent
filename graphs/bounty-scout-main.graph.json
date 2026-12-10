@@ -6,7 +6,7 @@
   "description": "A crypto-bounty scouting agent for the SERV Hackathon 02 Expansion Round. Solana-first, free or gas-only entry, max about 30 minutes effort per bounty. Budget default $0.25 total, per-transaction cap $0.05, slack $0.01.",
   "nodes": [
     {
-      "description": "Validate the supplied budget and session inputs and produce normalized Solana-first scouting criteria and initial cap state.",
+      "description": "Validate required inputs: criteria Solana-first, free or gas-only entry, max about 30 minutes effort; budget default $0.25, per-transaction cap $0.05, slack $0.01. Output criteria plus cap state.",
       "id": "ingest_criteria",
       "model": null,
       "paid": false,
@@ -14,14 +14,13 @@
       "type": "SCRIPT"
     },
     {
-      "description": "Prepare up to three named search-call candidates with catalog identifiers, arguments, listed prices, usefulness evidence, and rationale.",
+      "description": "Given the Agent402 tool catalog with prices and the remaining budget, decide which searches to run and which tools to reject, with a rationale.",
       "id": "scout_plan",
       "model": "gpt-5.4-mini",
       "paid": false,
       "reasoningEffort": "low",
       "step": 2,
-      "type": "AGENT",
-      "inferred": true
+      "type": "AGENT"
     },
     {
       "description": "Visit each prepared search candidate in order, record the prior candidate's run/reject judgment by its zero-based index, and continue while candidates remain.",
@@ -42,32 +41,28 @@
       "inferred": true
     },
     {
-      "description": "Apply exact search-call authorization rules to every run-disposition candidate, refusing calls when list price plus slack exceeds the remaining cap or list price exceeds the per-transaction cap.",
+      "description": "Approve or refuse a paid call: refuse as skipped_budget if listPrice + $0.01 slack is greater than the remaining budget, or if listPrice is above the $0.05 per-transaction cap. Write refusals to the receipt log.",
       "id": "budget_gate",
       "model": null,
       "paid": false,
       "step": 5,
-      "type": "SCRIPT",
-      "inferred": true
+      "type": "SCRIPT"
     },
     {
-      "description": "Consume supplied offline Agent402 call records matched by exact toolId and query. Preserve URL findings and record a receipt per call.",
+      "description": "Execute paid Agent402 search calls (search-lite $0.008, search $0.01, search-news $0.01) through the Kite Passport session (kpass session execute), a new UUID idempotency key per payment; record receipt with status, transaction hash, and amount paid.",
       "id": "paid_search",
       "model": null,
       "paid": true,
       "step": 6,
-      "type": "SCRIPT",
-      "inferred": true
+      "type": "SCRIPT"
     },
     {
-      "description": "Prepare URL-specific meta, extract, or no-enrichment candidate evidence from supplied search-result URLs without fetching URLs absent from the results.",
+      "description": "From the search result URLs, decide which are worth a paid meta lookup ($0.002) or extract ($0.01). Never fetch a URL that did not appear in search results.",
       "id": "scout_select",
       "model": "gpt-5.4-mini",
       "paid": false,
-      "reasoningEffort": "low",
       "step": 7,
-      "type": "AGENT",
-      "inferred": true
+      "type": "AGENT"
     },
     {
       "description": "Visit each enrichment candidate once. Record the previous candidate's finite meta/extract/skip decision by URL, and continue while candidates remain.",
@@ -88,13 +83,12 @@
       "inferred": true
     },
     {
-      "description": "Gate URL-specific enrichment, consuming supplied offline meta/extract call records without live spending. Record a receipt per call.",
+      "description": "Reuse the budget_gate check, then run meta/extract. Render only if an extract is a thin JS shell; PDF only if the URL is a PDF.",
       "id": "paid_enrich",
       "model": null,
       "paid": true,
       "step": 10,
-      "type": "SCRIPT",
-      "inferred": true
+      "type": "SCRIPT"
     },
     {
       "description": "Analyze each URL's extraction and document identity separately, preserving URL-addressed evidence about thin pages and document identity.",
@@ -134,14 +128,12 @@
       "inferred": true
     },
     {
-      "description": "Assess every listing, preserving stable unique id, title, source, rationale and numeric provenance in scoredListings.",
+      "description": "Score each listing: effort, cost, reward, deadline, legitimacy (0-10), plus a short rationale.",
       "id": "scout_score",
       "model": "gpt-5.4-mini",
       "paid": false,
-      "reasoningEffort": "low",
       "step": 15,
-      "type": "AGENT",
-      "inferred": true
+      "type": "AGENT"
     },
     {
       "description": "Compare the typed deadlineOpenAt and deadlineTime timestamps with referenceTime, using the run's reference time to mark each deadline open or closed.",
@@ -162,22 +154,20 @@
       "inferred": true
     },
     {
-      "description": "Classify only the current addressed listing using the supplied legitimacy, upfront-SOL, host familiarity, and deadline evidence.",
+      "description": "Classify structured inputs into PASS / REVIEW / DROP from: legitimacy score, upfront-payment flag (listing asks for SOL upfront), known or unknown host, deadline passed or not.",
       "id": "risk_tier",
       "model": "jev",
       "paid": false,
       "step": 18,
-      "type": "DECISION",
-      "inferred": true
+      "type": "DECISION"
     },
     {
-      "description": "Calculate the specified weighted overall scores, exclude listings below the legitimacy threshold or with DROP risk, then sort and render the digest.",
+      "description": "overall = 0.20*effort + 0.15*cost + 0.25*reward + 0.15*deadline + 0.25*legitimacy; drop legitimacy below 4 and anything DROP from risk_tier; sort; render ranked digest (JSON/Markdown) plus receipt table.",
       "id": "apply_rules",
       "model": null,
       "paid": false,
       "step": 19,
-      "type": "SCRIPT",
-      "inferred": true
+      "type": "SCRIPT"
     },
     {
       "description": "Record every paid or refused call with time, tool, URL, list price, amount paid, running total, merchant status, and transaction reference.",
@@ -185,8 +175,7 @@
       "model": null,
       "paid": false,
       "step": 20,
-      "type": "SCRIPT",
-      "inferred": true
+      "type": "SCRIPT"
     },
     {
       "description": "Check the digest and ledger artifacts for required structural fields, listing-source references, and numeric-provenance completeness.",
@@ -198,7 +187,7 @@
       "inferred": true
     },
     {
-      "description": "Review the digest, ledger, listing evidence, and structural checks for substantive completeness and source coverage.",
+      "description": "Verify the digest is complete, every listing has a source, no number without provenance.",
       "id": "quality_check",
       "model": "nano",
       "paid": false,
