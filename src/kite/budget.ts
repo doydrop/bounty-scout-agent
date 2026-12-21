@@ -4,6 +4,16 @@ import type { SpendOutcome, SpendReceipt } from "../types.js";
 import { resolveTool } from "../tools/catalog.js";
 import type { KitePayer, PaidRequest, PaidResult } from "./types.js";
 import { PayerError, SESSION_STOP_CODES } from "./types.js";
+import { evaluateGuard, type GuardDecision } from "./guard.js";
+
+export interface BudgetGuardConfig {
+  dailyCapUsd: number;
+  /** Charged today before this run (same mode), from the daily ledger. */
+  dailySpentUsd: number;
+  minRoiScore: number;
+  roiGateEnabled: boolean;
+  mode: "dry-run" | "live";
+}
 
 /**
  * Hard spend cap for Agent402 calls.
@@ -223,6 +233,41 @@ function stamp(receipt: SpendReceipt, ledger: BudgetLedger): SpendReceipt {
 export class BudgetedPayer implements KitePayer {
   /** Hash of the last receipt this payer chained; genesis before the first. */
   private lastHash = GENESIS_PREV_HASH;
+  private dailySpentMicro: number | undefined;
+
+  private guardDecision(toolId: string, listPriceUsd: number, roiScore?: number): GuardDecision | undefined {
+    const guard = this.opts.guard;
+    if (!guard) return undefined;
+    this.dailySpentMicro ??= usdToMicro(guard.dailySpentUsd);
+    return evaluateGuard(
+      {
+        runCapUsd: this.ledger.capUsd(),
+        perTxCapUsd: microToUsd(this.ledger.perTxMicro),
+        slackUsd: microToUsd(this.ledger.slackMicro),
+        dailyCapUsd: guard.dailyCapUsd,
+        dailySpentUsd: microToUsd(this.dailySpentMicro),
+        minRoiScore: guard.minRoiScore,
+        roiGateEnabled: guard.roiGateEnabled,
+      },
+      {
+        tool: toolId,
+        listPriceUsd,
+        runSpentUsd: this.ledger.spentUsd(),
+        stopped: this.ledger.stopped,
+        roiScore,
+        mode: guard.mode,
+      },
+    );
+  }
+
+  private stampGuard(receipt: SpendReceipt, decision: GuardDecision, chargedMicro = 0): void {
+    receipt.guardVerdict = decision.verdict;
+    receipt.guardReason = decision.reason;
+    if (decision.roiScore !== undefined) receipt.roiScore = decision.roiScore;
+    receipt.mode = decision.mode;
+    this.dailySpentMicro = (this.dailySpentMicro ?? 0) + chargedMicro;
+    receipt.dailySpentTotal = formatAmount(this.dailySpentMicro);
+  }
 
   constructor(
     private readonly inner: KitePayer,
@@ -241,6 +286,8 @@ export class BudgetedPayer implements KitePayer {
        * the caller wires the real console node names.
        */
       graphNode?: string | ((tool: string) => string | undefined);
+      /** Budget Guard & ROI Gate. Unset = pre-guard behaviour, unchanged. */
+      guard?: BudgetGuardConfig;
     } = {},
   ) {}
 
@@ -280,8 +327,7 @@ export class BudgetedPayer implements KitePayer {
     const tool = resolveTool(req.url);
     const now = this.opts.now ?? (() => new Date());
     if (!tool) {
-      const receipt = this.finish(
-        blankReceipt({
+      const unknown = blankReceipt({
           tool: "unknown",
           url: req.url,
           method: req.method,
@@ -291,9 +337,35 @@ export class BudgetedPayer implements KitePayer {
           detail: "URL is not an allowlisted Agent402 tool.",
           sessionId: req.sessionId ?? this.opts.sessionId,
           now: now(),
-        }),
-      );
+        });
+      if (this.opts.guard) {
+        this.stampGuard(unknown, {
+          verdict: "BLOCK", reason: "tool_not_allowlisted",
+          detail: unknown.detail ?? "", listPriceUsd: 0,
+          runRemainingUsd: this.ledger.remainingUsd(), dailyRemainingUsd: 0,
+          mode: this.opts.guard.mode,
+        });
+      }
+      const receipt = this.finish(unknown);
       return { ok: false, merchantStatus: 0, body: null, receipt, raw: null };
+    }
+
+    const decision = this.guardDecision(tool.id, tool.listPriceUsd, req.context?.roiScore);
+    if (decision && decision.verdict !== "ALLOW") {
+      const refused = blankReceipt({
+        tool: tool.id,
+        url: req.url,
+        method: req.method,
+        outcome: "skipped_budget",
+        idempotencyKey: req.idempotencyKey,
+        listPriceUsd: tool.listPriceUsd,
+        errorCode: decision.reason,
+        detail: decision.detail,
+        sessionId: req.sessionId ?? this.opts.sessionId,
+        now: now(),
+      });
+      this.stampGuard(refused, decision);
+      return { ok: false, merchantStatus: 0, body: null, receipt: this.finish(refused), raw: null };
     }
 
     const gate = this.ledger.wouldExceed(tool.listPriceUsd);
@@ -339,6 +411,9 @@ export class BudgetedPayer implements KitePayer {
           result.receipt.outcome = "session_exhausted";
         }
       }
+      if (decision) {
+        this.stampGuard(result.receipt, decision, debitMicroForReceipt(tool.listPriceUsd, result.receipt));
+      }
       this.finish(result.receipt);
       return result;
     } catch (err) {
@@ -358,6 +433,7 @@ export class BudgetedPayer implements KitePayer {
       });
       // Set before finish(): the hash must cover the paid amount.
       receipt.paidAmount = formatAmount(usdToMicro(tool.listPriceUsd));
+      if (decision) this.stampGuard(receipt, decision, usdToMicro(tool.listPriceUsd));
       return { ok: false, merchantStatus: 0, body: null, receipt: this.finish(receipt), raw: null };
     }
   }
