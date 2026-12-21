@@ -20,12 +20,24 @@
       "paid": false,
       "step": 2,
       "type": "SCRIPT"
+    },
+    {
+      "description": "Budget Guard & ROI Gate: before every paid call, check the per-run cap, the daily cap (SCOUT_DAILY_CAP_USD, charged receipts today in the same mode), the per-transaction cap, and the ROI gate for enrichment (pre-enrichment heuristic, scout_score runs later). Emit ALLOW, SKIP or BLOCK with a reason code and write every verdict to the hash-chained spend receipt, including calls that never spend.",
+      "id": "budget_guard",
+      "model": null,
+      "paid": false,
+      "step": 3,
+      "type": "SCRIPT"
     }
   ],
   "edges": [
     {
       "from": "receipt_log",
       "to": "stop_watch"
+    },
+    {
+      "from": "stop_watch",
+      "to": "budget_guard"
     }
   ],
   "guardsGraphId": "gr_c39c9b7708838a75",

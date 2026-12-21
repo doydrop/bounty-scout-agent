@@ -41,7 +41,7 @@
       "inferred": true
     },
     {
-      "description": "Approve or refuse a paid call: refuse as skipped_budget if listPrice + $0.01 slack is greater than the remaining budget, or if listPrice is above the $0.05 per-transaction cap. Write refusals to the receipt log.",
+      "description": "Budget Guard & ROI Gate: approve or refuse a paid call with an ALLOW/SKIP/BLOCK verdict. Refuse as skipped_budget if listPrice + $0.01 slack is greater than the remaining run budget, if listPrice is above the $0.05 per-transaction cap, if it would exceed the daily cap, or (enrichment only) if the pre-enrichment ROI heuristic is under the minimum score. Write every verdict to the hash-chained receipt log.",
       "id": "budget_gate",
       "model": null,
       "paid": false,

@@ -27,7 +27,7 @@ function clone<T>(value: T): T {
 }
 
 describe("graph spec", () => {
-  it("loads the console graphs: main has 22 nodes, ledger has 2", () => {
+  it("loads the console graphs: main has 22 nodes, ledger has 3", () => {
     const { main, ledger } = loadGraphPair(mainPath, ledgerPath);
     assert.equal(main.graphId, MAIN_GRAPH_ID);
     assert.equal(main.consoleUrl, MAIN_GRAPH_CONSOLE_URL);
@@ -125,11 +125,11 @@ describe("graph spec", () => {
     assert.equal(ledger.name, "Ledger");
     assert.deepEqual(
       ledger.nodes.map((node) => node.id),
-      ["receipt_log", "stop_watch"],
+      ["receipt_log", "stop_watch", "budget_guard"],
     );
     assert.deepEqual(
       ledger.edges.map((edge) => `${edge.from}->${edge.to}`),
-      ["receipt_log->stop_watch"],
+      ["receipt_log->stop_watch", "stop_watch->budget_guard"],
     );
     assert.deepEqual(ledger.guards, ["paid_search", "paid_enrich", "conditional_enrichment"]);
   });
