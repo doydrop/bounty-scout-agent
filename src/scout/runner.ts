@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { BudgetLedger, blankReceipt } from "../kite/budget.js";
+import { preEnrichmentRoi } from "../kite/guard.js";
 import type { KitePayer, PaidRequest, PaidResult } from "../kite/types.js";
 import { formatAmount, formatUsd } from "../money.js";
 import { errorMessage } from "../secrets.js";
@@ -41,6 +42,8 @@ export interface RunScoutInput {
   /** Passport session max. Shown as "session opened". Defaults to the ledger ceiling. */
   sessionMaxUsd?: number;
   timeoutMs: number;
+  /** ROI gate threshold, for the decisions summary line. */
+  minRoiScore?: number;
   signal?: AbortSignal;
   now?: () => Date;
   onReceipt?: (receipt: SpendReceipt) => void;
@@ -67,6 +70,7 @@ export async function runScout(input: RunScoutInput): Promise<RunRecord> {
   let extracts = 0;
   let metas = 0;
   let renders = 0;
+  let roiSkips = 0;
   let halt: "aborted" | "timeout" | undefined;
 
   const record = (receipt: SpendReceipt) => {
@@ -91,6 +95,12 @@ export async function runScout(input: RunScoutInput): Promise<RunRecord> {
     });
     receipt.spentTotal = formatAmount(input.ledger.spentMicro);
     receipt.maxTotal = formatAmount(input.ledger.capMicro);
+    // Every refusal carries a guard verdict: BLOCK for budget/session/
+    // allowlist refusals, SKIP for planner choices and run limits.
+    const blockCodes = new Set(["session_stopped", "exceeds_per_tx_cap", "over_budget", "over_run_cap", "over_daily_cap", "host_not_allowlisted", "tool_not_allowlisted"]);
+    receipt.guardVerdict = blockCodes.has(fields.errorCode) ? "BLOCK" : "SKIP";
+    receipt.guardReason = fields.errorCode === "host_not_allowlisted" ? "tool_not_allowlisted" : fields.errorCode;
+    receipt.mode = input.mode;
     // Refusals never reach payer.execute(), so they would otherwise
     // stay outside the hash chain. Link them in the same order they
     // are recorded; payers without a chain leave them unlinked.
@@ -369,7 +379,12 @@ export async function runScout(input: RunScoutInput): Promise<RunRecord> {
     }
     if (toolName === "meta") metas += 1;
     else extracts += 1;
+    // ROI gate heuristic from search text (scout_score runs later).
+    const candidate = candidates.get(canonical);
+    const roiScore = candidate ? preEnrichmentRoi(candidate, input.criteria, now()) : undefined;
+    req.context = { roiScore };
     const result = await pay(req, canonical);
+    if (result.receipt.errorCode === "low_roi") roiSkips += 1;
     if (
       toolName === "extract" &&
       result.receipt.outcome === "paid" &&
@@ -384,10 +399,15 @@ export async function runScout(input: RunScoutInput): Promise<RunRecord> {
         { tool: "render", url: canonical },
         input.sessionId,
       );
-      await pay(renderReq, canonical);
+      renderReq.context = { roiScore };
+      const renderResult = await pay(renderReq, canonical);
+      if (renderResult.receipt.errorCode === "low_roi") roiSkips += 1;
     }
   }
 
+  if (roiSkips > 0) {
+    decisions.push(`ROI gate skipped ${roiSkips} enrichment(s) under score ${input.minRoiScore ?? 3}.`);
+  }
   let summary = "No opportunities discovered within the budget.";
   let opportunities: Digest["opportunities"] = [];
   let dropped: Digest["dropped"] = [];

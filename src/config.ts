@@ -42,6 +42,9 @@ export interface AppConfig {
   maxRenders: number;
   allowAnswer: boolean;
   slackUsd: number;
+  dailyCapUsd: number;
+  roiGateEnabled: boolean;
+  minRoiScore: number;
   hostAllowlist: string[];
   runTimeoutMs: number;
   port: number;
@@ -217,6 +220,18 @@ export function loadConfig(
     throw new Error("KITE_MAX_AMOUNT_PER_TX must be > 0 and not above the run budget.");
   }
   if (slackUsd < 0) throw new Error("SCOUT_SLACK_USD cannot be negative.");
+  const dailyCapUsd = num(merged.SCOUT_DAILY_CAP_USD, 1);
+  if (dailyCapUsd <= 0) throw new Error("SCOUT_DAILY_CAP_USD must be greater than 0.");
+  const roiGateRaw = (merged.SCOUT_ROI_GATE ?? "true").trim().toLowerCase();
+  if (roiGateRaw !== "true" && roiGateRaw !== "false") {
+    throw new Error('SCOUT_ROI_GATE must be "true" or "false".');
+  }
+  // Default 1 (not 3): at 3 the gate would skip fixture-demo enrichments
+  // and change the demo's paid/skipped counts.
+  const minRoiScore = num(merged.SCOUT_MIN_ROI_SCORE, 1);
+  if (minRoiScore < 0 || minRoiScore > 10) {
+    throw new Error("SCOUT_MIN_ROI_SCORE must be between 0 and 10.");
+  }
 
   const effort = (merged.SERV_REASONING_EFFORT ?? "low").trim().toLowerCase();
   if (!EFFORTS.includes(effort as ReasoningEffort)) {
@@ -267,6 +282,9 @@ export function loadConfig(
     maxRenders: int(merged.SCOUT_MAX_RENDERS, 1),
     allowAnswer: (merged.SCOUT_ALLOW_ANSWER ?? "false").trim().toLowerCase() === "true",
     slackUsd,
+    dailyCapUsd,
+    roiGateEnabled: roiGateRaw === "true",
+    minRoiScore,
     hostAllowlist: allowlist,
     runTimeoutMs: int(merged.SCOUT_RUN_TIMEOUT_MS, 480_000),
     port: int(merged.PORT, 8787),

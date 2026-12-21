@@ -1,5 +1,6 @@
 import path from "node:path";
 import { BudgetedPayer, BudgetLedger, runCapUsd } from "./kite/budget.js";
+import { readDailySpendUsd } from "./kite/daily-ledger.js";
 import { MAIN_GRAPH_ID, graphNodeForTool } from "./graph/spec.js";
 import { PassportHttpPayer } from "./kite/http.js";
 import { KpassCliPayer, listActiveSessions } from "./kite/kpass.js";
@@ -133,6 +134,13 @@ export function createRuntime(config: AppConfig): Runtime {
       const sessionId = config.mode === "dry-run" ? config.kiteSessionId ?? "sess_dry_run" : config.kiteSessionId;
       const payer = new BudgetedPayer(makeInner(config, sessionId ?? "", numbers.capUsd), ledger, {
         sessionId,
+        guard: {
+          dailyCapUsd: config.dailyCapUsd,
+          dailySpentUsd: readDailySpendUsd(config.dataDir, new Date(), config.mode),
+          minRoiScore: config.minRoiScore,
+          roiGateEnabled: config.roiGateEnabled,
+          mode: config.mode,
+        },
         // Every receipt is stamped with the console graph it ran under,
         // and the paid node that executed it (paid_search / paid_enrich).
         graphId: MAIN_GRAPH_ID,
@@ -153,6 +161,7 @@ export function createRuntime(config: AppConfig): Runtime {
         maxRenders: config.maxRenders,
         allowAnswer: config.allowAnswer,
         slackUsd: config.slackUsd,
+        minRoiScore: config.minRoiScore,
         perTxUsd,
         hostAllowlist: config.hostAllowlist,
         sessionMaxUsd: numbers.sessionMaxUsd,

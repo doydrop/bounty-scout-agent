@@ -10,6 +10,8 @@ export interface PaidRequest {
   body?: unknown;
   idempotencyKey: string;
   sessionId?: string;
+  /** Guard context from the runner (pre-enrichment ROI heuristic score). */
+  context?: { roiScore?: number };
 }
 
 export interface PaidResult {

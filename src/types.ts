@@ -87,6 +87,14 @@ export interface SpendReceipt {
   prevHash?: string;
   /** SHA-256 over the canonical receipt content (all fields except `hash`) + prevHash. */
   hash?: string;
+  /** Budget Guard verdict. Optional: receipts written before the guard verify unchanged. */
+  guardVerdict?: "ALLOW" | "SKIP" | "BLOCK";
+  guardReason?: string;
+  /** Pre-enrichment ROI heuristic score (enrichment calls only). */
+  roiScore?: number;
+  mode?: "dry-run" | "live";
+  /** Daily charged total after this receipt, USD decimal string. */
+  dailySpentTotal?: string;
 }
 
 export interface BudgetSnapshot {

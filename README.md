@@ -78,6 +78,44 @@ Default budget is **$0.25**. Default slack is **$0.01**. Before a call is sent:
 
 The $0.25 cap is for Agent402 only. Search caps default to 8 searches and 8 extracts. The whole run aborts spending after 8 minutes.
 
+## Budget Guard & ROI Gate
+
+Every paid Agent402 call passes one guard before the x402 payment runs.
+The guard emits a verdict and **every** verdict — including calls that
+never spend — is stamped on the hash-chained spend receipt
+(`guardVerdict`, `guardReason`, `roiScore`, `mode`, `dailySpentTotal`).
+Checks run in this order, in integer micro-dollars:
+
+| Verdict | Reason | When |
+| --- | --- | --- |
+| BLOCK | `session_stopped` | spending already stopped for the session |
+| BLOCK | `exceeds_per_tx_cap` | list price above the per-transaction cap |
+| BLOCK | `over_run_cap` | list price + slack over the remaining run cap |
+| BLOCK | `over_daily_cap` | would exceed `SCOUT_DAILY_CAP_USD` (default $1.00) |
+| BLOCK | `tool_not_allowlisted` | URL is not an allowlisted Agent402 tool |
+| SKIP | `low_roi` | enrichment only: ROI heuristic under `SCOUT_MIN_ROI_SCORE` |
+| ALLOW | `ok` | inside every cap; the payment proceeds |
+
+Daily spend is read from `data/receipts.jsonl`: only receipts that were
+actually charged, on the same UTC day, in the same mode — dry-run spend
+never eats the live daily cap.
+
+The ROI gate is a **heuristic**, not the SERV `scout_score` (that runs
+after enrichment). It scores the search result text 0-10 — bounty /
+contest / grant / hackathon words, a stated reward amount, a criteria
+chain match, recency — and drops it for scam signals ("send SOL",
+"claim", "connect wallet", entry fee). `SCOUT_ROI_GATE=false` disables
+it; search calls are never ROI-gated. The default minimum is 1 so the
+fixture demo keeps its paid/skipped counts; raise
+`SCOUT_MIN_ROI_SCORE` (0-10) for a stricter gate.
+
+Verify the receipt hash chain of the last run at any time:
+
+```bash
+pnpm scout receipts verify
+# OK: 14 receipts, hash chain valid.   (exit 1 + index/reason if tampered)
+```
+
 ## Troubleshooting
 
 `kpass` reads `.kite-passport/` from the working directory of the process. A login at `~/.kite-passport` is invisible if the command runs in the repo root, and a session created in the repo is invisible from `$HOME`. When `KPASS_CWD` is unset, this CLI uses the repo root if `.kite-passport/` is already there, and otherwise `$HOME`, so a normal `kpass login` is found. Set `KPASS_CWD` if you approved the session in some other directory. The directory is gitignored when it sits in the repo.

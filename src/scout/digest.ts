@@ -62,12 +62,12 @@ export function renderDigestMarkdown(digest: Digest, receipts: SpendReceipt[]): 
     "",
     "## Receipts",
     "",
-    "| Time | Tool | Outcome | List | Paid | Running total | Status | Code | Detail |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| Time | Tool | Outcome | Verdict | List | Paid | Running total | Status | Code | Detail |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   );
   for (const receipt of receipts) {
     lines.push(
-      `| ${mdCell(receipt.ts)} | ${mdCell(receipt.tool)} | ${receipt.outcome} | ${receipt.listPriceUsd ?? ""} | ${receipt.paidAmount ?? ""} | ${receipt.spentTotal ?? ""} | ${receipt.merchantStatus ?? ""} | ${mdCell(receipt.errorCode ?? receipt.txReference ?? "")} | ${mdCell(receipt.detail ?? "")} |`,
+      `| ${mdCell(receipt.ts)} | ${mdCell(receipt.tool)} | ${receipt.outcome} | ${mdCell(receipt.guardVerdict ? `${receipt.guardVerdict}${receipt.guardReason ? ` (${receipt.guardReason})` : ""}` : "")} | ${receipt.listPriceUsd ?? ""} | ${receipt.paidAmount ?? ""} | ${receipt.spentTotal ?? ""} | ${receipt.merchantStatus ?? ""} | ${mdCell(receipt.errorCode ?? receipt.txReference ?? "")} | ${mdCell(receipt.detail ?? "")} |`,
     );
   }
   lines.push(
