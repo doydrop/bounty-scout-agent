@@ -10,387 +10,638 @@
     <title>Bounty Scout</title>
     <style>
       :root {
-        --bg: #12140f;
-        --paper: #1c2116;
-        --paper-2: #242a1c;
-        --ink: #f4f1e4;
-        --muted: #c9d0b8;
-        --line: #343b2a;
-        --lime: #dff25a;
-        --lime-ink: #1a2208;
-        --warn: #ffb020;
-        --bad: #ff6b4a;
-        --good: #9be7a8;
+        --lav: #ecebff; --ink: #18181b; --black: #111315; --nav-pill: #25282e;
+        --kite-light: #dbd5c7; --kite: #9b8564; --kite-mid: #b5a68b; --kite-pale: #efebe3;
+        --violet: #6e4ff6; --violet-2: #8b74ff;
+        --amber: #fbbf24; --amber-text: #b45309; --rose: #fb7185; --rose-text: #be123c;
+        --muted: #6b6b76; --text-2: #3f3f46; --line: #e6e6ee;
       }
       * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
       body {
-        margin: 0;
-        background:
-          radial-gradient(1200px 500px at 10% -10%, #2a3318 0%, transparent 55%),
-          var(--bg);
-        color: var(--ink);
-        font: 16px/1.45 "Avenir Next", "Segoe UI", sans-serif;
+        margin: 0; background: var(--lav); color: var(--ink);
+        font: 15px/1.45 "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 18px;
       }
-      header, main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
-      header {
-        display: flex;
-        justify-content: space-between;
-        gap: 16px;
-        align-items: flex-end;
-        padding: 28px 0 12px;
+      .frame {
+        max-width: 1440px; margin: 0 auto; background: #fff;
+        border: 1.5px solid var(--ink); border-radius: 28px; padding: 14px 22px 22px;
       }
-      .kicker {
-        margin: 0 0 4px;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        font-size: 12px;
-        color: var(--lime);
+      .num { font-variant-numeric: tabular-nums; }
+      nav {
+        background: var(--black); color: #fff; border-radius: 20px;
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px;
       }
-      h1 {
-        margin: 0;
-        font-family: "Iowan Old Style", Palatino, Georgia, serif;
-        font-weight: 600;
-        font-size: 42px;
-        letter-spacing: -0.03em;
+      .wordmark { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+      .mark { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--kite-light), var(--kite)); display: inline-block; }
+      .nav-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 auto; }
+      .nav-pills a {
+        color: #fff; text-decoration: none; background: var(--nav-pill);
+        padding: 7px 16px; border-radius: 999px; font-weight: 600; font-size: 14px;
       }
-      .badge {
-        border: 1px solid var(--lime);
-        color: var(--lime);
-        border-radius: 999px;
-        padding: 6px 12px;
-        font-size: 12px;
-        letter-spacing: 0.12em;
+      .nav-pills a.active { background: var(--kite-light); color: var(--ink); }
+      .nav-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+        border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+        border: 1.5px solid var(--ink); background: #fff; color: var(--ink); white-space: nowrap;
       }
-      .badge.live { border-color: var(--warn); color: var(--warn); }
-      .banner {
-        display: none;
-        margin: 8px 0 0;
-        padding: 10px 12px;
-        background: #3a2a12;
-        color: var(--warn);
-        border-radius: 10px;
+      .pill.beige { background: var(--kite-light); }
+      .pill.rose { background: var(--rose); }
+      .pill.dark { background: var(--nav-pill); color: #fff; border-color: var(--nav-pill); }
+      .pill.skip { background: #fff; border-style: dashed; border-color: var(--amber); color: var(--amber-text); }
+      .pill.block { background: #ffe4e6; border-color: var(--rose); color: var(--rose-text); }
+      button { font: inherit; cursor: pointer; }
+      button:focus-visible, a:focus-visible { outline: 3px solid var(--violet-2); outline-offset: 2px; }
+      .btn-run {
+        background: var(--kite-light); color: var(--ink); border: 1.5px solid var(--ink);
+        border-radius: 999px; padding: 8px 18px; font-weight: 800;
       }
+      .btn-black {
+        background: var(--black); color: #fff; border: 1.5px solid var(--ink);
+        border-radius: 999px; padding: 9px 18px; font-weight: 700; text-decoration: none; display: inline-block;
+      }
+      .btn-white {
+        background: #fff; color: var(--ink); border: 1.5px solid var(--ink);
+        border-radius: 999px; padding: 9px 18px; font-weight: 800;
+      }
+      .btn-circle {
+        width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--ink);
+        background: #fff; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+      }
+      h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; margin: 22px 0 4px; }
+      h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; }
+      .subline { color: var(--muted); margin: 0 0 14px; }
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+      .chip { border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 13px; font-size: 13px; background: #fff; }
+      .chip b { font-weight: 800; }
+      .chip button { border: 0; background: none; font-weight: 800; padding: 0; }
+      .banner { display: none; border: 1.5px solid var(--ink); border-radius: 14px; padding: 10px 14px; margin: 0 0 14px; background: #fef9c3; }
       .banner.show { display: block; }
-      .budget {
-        margin-top: 8px;
-        padding: 16px;
-        background: var(--paper);
-        border: 1px solid var(--line);
-        border-radius: 16px;
+      .drawer { display: none; border: 1.5px solid var(--ink); border-radius: 18px; padding: 16px; margin-bottom: 16px; background: var(--kite-pale); }
+      .drawer.open { display: block; }
+      .drawer form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+      .drawer label { display: block; font-size: 13px; color: var(--text-2); font-weight: 600; margin-bottom: 4px; }
+      .drawer input, .drawer select {
+        width: 100%; border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; background: #fff;
       }
-      .budget-top, .row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-      .meter {
-        margin-top: 10px;
-        height: 14px;
-        background: #0d0f0b;
-        border-radius: 999px;
-        overflow: hidden;
-        border: 1px solid var(--line);
+      .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+      .kpi {
+        position: relative; overflow: hidden; background: #fff; border: 1.5px solid var(--ink);
+        border-radius: 18px; padding: 16px; min-height: 104px;
       }
-      .meter > span { display: block; height: 100%; width: 0; background: var(--lime); }
-      .nums { margin: 8px 0 0; color: var(--muted); font-variant-numeric: tabular-nums; }
-      .layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; margin-top: 16px; }
-      form, .panel, .card, table {
-        background: var(--paper);
-        border: 1px solid var(--line);
-        border-radius: 16px;
+      .kpi::before {
+        content: ""; position: absolute; right: -34px; top: -34px; width: 96px; height: 96px;
+        border-radius: 50%; background: var(--blob, #fef9c3);
       }
-      form, .panel { padding: 14px; }
-      label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 13px; }
-      input, select {
-        width: 100%;
-        background: var(--bg);
-        color: var(--ink);
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 8px 10px;
-        font: inherit;
+      .kpi .label { position: relative; font-size: 13px; font-weight: 700; color: var(--text-2); }
+      .kpi .value { position: relative; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-top: 6px; }
+      .kpi .hint { position: relative; color: var(--muted); font-size: 13px; }
+      .kpi .value.broken { color: var(--rose-text); font-size: 22px; }
+      .grid { display: grid; grid-template-columns: 60fr 40fr; gap: 16px; align-items: start; }
+      .col { display: grid; gap: 16px; min-width: 0; }
+      .card {
+        position: relative; overflow: hidden; background: #fff; border: 1.5px solid var(--ink);
+        border-radius: 20px; padding: 18px;
       }
-      .actions { display: flex; gap: 8px; margin-top: 14px; }
-      button {
-        border: 0;
-        border-radius: 999px;
-        padding: 8px 14px;
-        font: inherit;
-        cursor: pointer;
+      .card::before {
+        content: ""; position: absolute; right: -40px; top: -40px; width: 110px; height: 110px;
+        border-radius: 50%; background: linear-gradient(135deg, #e4ded2, #cdbfa6); opacity: 0.8;
       }
-      button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
-      button.primary { background: var(--lime); color: var(--lime-ink); font-weight: 700; }
-      button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
-      button:disabled { opacity: 0.5; cursor: not-allowed; }
-      .cards { display: grid; gap: 12px; }
-      .card { padding: 14px 16px; }
-      .card h2 { margin: 0 0 6px; font-size: 22px; font-family: "Iowan Old Style", Palatino, Georgia, serif; }
-      .meta { color: var(--muted); font-size: 14px; }
-      .score {
-        float: right;
-        background: var(--lime);
-        color: var(--lime-ink);
-        font-weight: 800;
-        border-radius: 10px;
-        padding: 6px 8px;
-        font-variant-numeric: tabular-nums;
+      .card > * { position: relative; }
+      .card-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+      .muted { color: var(--muted); }
+      .hero { display: grid; grid-template-columns: 180px 1fr; gap: 18px; }
+      .hero-art {
+        border: 1.5px solid var(--ink); border-radius: 16px; min-height: 210px; padding: 14px;
+        background: linear-gradient(160deg, var(--kite-light), var(--kite));
+        display: flex; flex-direction: column; justify-content: space-between;
       }
-      .bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
-      .bars div { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
-      .bars i {
-        display: block;
-        height: 6px;
-        margin-top: 4px;
-        background: #0d0f0b;
-        border-radius: 99px;
-        overflow: hidden;
+      .hero-art .rank { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; }
+      .scorebar { height: 12px; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: #fff; margin: 8px 0; }
+      .scorebar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--violet), var(--violet-2)); }
+      .pills { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0; }
+      .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 14px; }
+      .tab { border: 1.5px solid var(--ink); background: #fff; border-radius: 999px; padding: 7px 15px; font-weight: 700; }
+      .tab.active { background: var(--ink); color: #fff; }
+      .ranked-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .mini { border: 1.5px solid var(--ink); border-radius: 16px; padding: 14px; position: relative; overflow: hidden; background: #fff; }
+      .mini::before { content: ""; position: absolute; right: -30px; top: -30px; width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #e4ded2, #cdbfa6); }
+      .mini.dropped::before { background: #ffe4e6; }
+      .mini > * { position: relative; }
+      .mini h3 { margin: 4px 0; font-size: 17px; font-weight: 800; }
+      .decisions { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+      .decisions li { display: flex; gap: 11px; align-items: flex-start; }
+      .dec-num {
+        flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink);
+        background: var(--kite-light); display: inline-flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 13px;
       }
-      .bars i span { display: block; height: 100%; background: var(--good); }
-      details { margin-top: 8px; }
-      summary { cursor: pointer; color: var(--muted); }
-      a { color: var(--lime); }
-      .dropped { margin-top: 16px; }
-      .dropped li { margin: 6px 0; }
-      table { width: 100%; border-collapse: collapse; margin: 16px 0 28px; overflow: hidden; }
-      th, td {
-        text-align: left;
-        padding: 8px 10px;
-        border-bottom: 1px solid var(--line);
-        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-        font-size: 12px;
-        vertical-align: top;
+      .dec-num.skip { background: #fff; border-style: dashed; border-color: var(--amber); color: var(--amber-text); }
+      .chain-nodes { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 8px; }
+      .node { text-align: center; font-size: 11px; color: var(--muted); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .node i {
+        display: block; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--ink);
+        background: var(--kite-light); margin-bottom: 3px;
       }
-      th { color: var(--muted); font-weight: 600; }
-      td.url { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      tr.skipped td { color: var(--muted); }
-      tr.failed td { color: var(--bad); }
-      .empty { color: var(--muted); padding: 8px 0; }
-      footer { color: var(--muted); font-size: 13px; padding: 0 0 32px; }
-      @media (max-width: 800px) {
-        .layout { grid-template-columns: 1fr; }
-        h1 { font-size: 34px; }
-        .bars { grid-template-columns: repeat(2, 1fr); }
+      .node.skip i { background: #fff; border-style: dashed; border-color: var(--amber); }
+      .node.block i { background: var(--rose); }
+      .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; font-weight: 700; }
+      .meters { display: grid; gap: 12px; margin-top: 16px; }
+      .meter-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+      .capsule { height: 20px; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: #fff; }
+      .capsule > span {
+        display: block; height: 100%;
+        background: repeating-linear-gradient(45deg, var(--kite-mid) 0 8px, var(--kite-light) 8px 16px);
+      }
+      .capsule.violet > span { background: repeating-linear-gradient(45deg, var(--violet) 0 8px, var(--violet-2) 8px 16px); }
+      .ledger-rows { display: grid; }
+      .ledger-row {
+        display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; padding: 11px 0;
+        border-bottom: 1px solid var(--line); align-items: start;
+      }
+      .ledger-row:last-child { border-bottom: 0; }
+      .ledger-row .tool { font-weight: 800; }
+      .ledger-row .target { color: var(--muted); font-size: 13px; word-break: break-all; }
+      .ledger-row .reason { color: var(--text-2); font-size: 13px; margin-top: 3px; }
+      .ledger-row .paid { font-weight: 800; text-align: right; }
+      .ledger-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1.5px solid var(--ink); padding-top: 12px; margin-top: 6px; font-weight: 700; }
+      .guard-banner {
+        border: 1.5px solid var(--ink); border-radius: 20px; padding: 20px; color: #fff;
+        background: linear-gradient(135deg, var(--violet), var(--violet-2));
+      }
+      .guard-banner h2 { color: #fff; }
+      .guard-banner .pill { border-color: #fff; }
+      footer { color: var(--muted); font-size: 13px; margin-top: 18px; }
+      .big-count { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; }
+      a { color: var(--violet); font-weight: 700; }
+      @media (max-width: 1000px) {
+        .grid { grid-template-columns: 1fr; }
+        .kpis { grid-template-columns: 1fr 1fr; }
+        .hero { grid-template-columns: 1fr; }
+        .ranked-grid { grid-template-columns: 1fr; }
+        h1 { font-size: 32px; }
+        body { padding: 10px; }
+        .frame { padding: 10px 14px 18px; }
       }
     </style>
   </head>
   <body>
-    <header>
-      <div>
-        <p class="kicker">SERV Hackathon 02 · Kite track</p>
-        <h1>Bounty Scout</h1>
-      </div>
-      <div class="badge" id="mode">…</div>
-    </header>
-    <main>
-      <p class="banner" id="banner" role="status"></p>
-      <section class="budget" aria-label="Budget">
-        <div class="budget-top">
-          <strong id="spent-label">Spent</strong>
-          <span id="cap-label"></span>
+    <div class="frame" id="dashboard">
+      <nav>
+        <div class="wordmark"><span class="mark" aria-hidden="true"></span>bounty scout</div>
+        <div class="nav-pills">
+          <a href="#dashboard" class="active">Dashboard</a>
+          <a href="#ranked">Ranked</a>
+          <a href="#ledger">Ledger</a>
+          <a href="#guard">Guard</a>
         </div>
-        <div class="meter" aria-hidden="true"><span id="meter"></span></div>
-        <p class="nums" id="budget-nums"></p>
-      </section>
-      <div class="layout">
+        <div class="nav-right">
+          <span class="pill beige" id="mode-pill">DRY-RUN</span>
+          <span class="pill dark">Kite × SERV</span>
+          <button class="btn-run" id="nav-run" type="button">Run Scout</button>
+        </div>
+      </nav>
+
+      <h1>Bounty Scout</h1>
+      <p class="subline" id="subline">Loading state…</p>
+      <p class="banner" id="banner" role="status"></p>
+      <div class="chips" id="chips"></div>
+
+      <section class="drawer" id="drawer" aria-label="Edit criteria">
         <form id="form">
-          <label for="chains">Chains</label>
-          <input id="chains" name="chains" value="solana" />
-          <label for="entry">Entry cost</label>
-          <select id="entry" name="entryCost">
-            <option value="free_or_gas">Free or gas only</option>
-            <option value="any">Any, including paid entry</option>
-          </select>
-          <label for="categories">Categories</label>
-          <input id="categories" name="categories" value="contest,creative,defi,gigs" />
-          <label for="effort">Max effort (minutes)</label>
-          <input id="effort" name="maxEffortMinutes" type="number" min="1" value="30" />
-          <label for="budget">Tool budget (USD)</label>
-          <input id="budget" name="budgetUsd" type="number" min="0.01" step="0.01" value="0.25" />
-          <label for="notes">Notes</label>
-          <input id="notes" name="extraNotes" placeholder="Optional" />
-          <div class="actions">
-            <button class="primary" id="run" type="submit">Run</button>
-            <button class="ghost" id="stop" type="button">Stop</button>
+          <div><label for="chains">Chains</label><input id="chains" name="chains" value="solana" /></div>
+          <div>
+            <label for="entry">Entry cost</label>
+            <select id="entry" name="entryCost">
+              <option value="free_or_gas">Free or gas only</option>
+              <option value="any">Any, including paid entry</option>
+            </select>
           </div>
+          <div><label for="categories">Categories</label><input id="categories" name="categories" value="contest,creative,defi,gigs" /></div>
+          <div><label for="effort">Max effort (minutes)</label><input id="effort" name="maxEffortMinutes" type="number" min="1" value="30" /></div>
+          <div><label for="budget">Tool budget (USD)</label><input id="budget" name="budgetUsd" type="number" min="0.01" step="0.01" value="0.25" /></div>
+          <div><label for="notes">Notes</label><input id="notes" name="extraNotes" placeholder="Optional" /></div>
+          <div><button class="btn-run" id="drawer-run" type="submit">Run Scout</button></div>
         </form>
-        <section class="panel">
-          <h2 style="margin: 0 0 8px; font-size: 18px">Spend decisions</h2>
-          <p class="meta" id="summary">Run a scout to plan paid lookups under the cap.</p>
-          <ul id="decisions"></ul>
-          <p class="meta" id="warnings"></p>
-        </section>
-      </div>
-      <section class="cards" id="cards" aria-live="polite"></section>
-      <section class="dropped panel" id="dropped-wrap" hidden>
-        <h2 style="margin: 0 0 8px; font-size: 18px">Dropped</h2>
-        <ul id="dropped"></ul>
       </section>
-      <h2 style="margin: 22px 0 8px; font-family: Palatino, Georgia, serif">Receipts</h2>
-      <div style="overflow-x: auto">
-        <table>
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Tool</th>
-              <th>URL</th>
-              <th>List</th>
-              <th>Paid</th>
-              <th>Total</th>
-              <th>Status</th>
-              <th>Tx / reason</th>
-            </tr>
-          </thead>
-          <tbody id="receipts"></tbody>
-        </table>
+
+      <section class="kpis" aria-label="Key numbers">
+        <div class="kpi" style="--blob:#fef9c3">
+          <div class="label">Run Spend</div>
+          <div class="value num" id="kpi-run">—</div>
+          <div class="hint" id="kpi-run-hint"></div>
+        </div>
+        <div class="kpi" style="--blob:#ede9fe">
+          <div class="label">Daily UTC</div>
+          <div class="value num" id="kpi-daily">—</div>
+          <div class="hint" id="kpi-daily-hint"></div>
+        </div>
+        <div class="kpi" style="--blob:#efebe3">
+          <div class="label">Allow · Skip · Block</div>
+          <div class="value num" id="kpi-verdicts">0 / 0 / 0</div>
+          <div class="hint">Guard Verdicts</div>
+        </div>
+        <div class="kpi" style="--blob:#ffe4e6">
+          <div class="label">Verified Receipts</div>
+          <div class="value num" id="kpi-chain">0</div>
+          <div class="hint" id="kpi-chain-hint">SHA-256</div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <div class="col">
+          <section class="card" id="hero-card" aria-label="Top pick"></section>
+
+          <section class="card" id="ranked" aria-label="Ranked and filtered bounties">
+            <h2>Ranked &amp; Filtered Bounties</h2>
+            <div class="tabs" id="tabs"></div>
+            <div class="ranked-grid" id="ranked-grid"></div>
+          </section>
+
+          <section class="card" aria-label="Spend decisions">
+            <h2>Spend decisions</h2>
+            <p class="muted" id="summary">Run a scout to plan paid lookups under the cap.</p>
+            <ol class="decisions" id="decisions"></ol>
+            <p class="muted" id="warnings"></p>
+          </section>
+        </div>
+
+        <div class="col">
+          <section class="card" id="chain-card" aria-label="Receipt chain"></section>
+
+          <section class="card" id="ledger" aria-label="x402 call ledger">
+            <div class="card-head">
+              <h2>x402 Call Ledger</h2>
+              <span class="pill beige" id="ledger-pill">CHAIN INTACT</span>
+            </div>
+            <p class="muted">Receipts from the last run, in hash-chain order.</p>
+            <div class="ledger-rows" id="ledger-rows"></div>
+            <div class="ledger-foot" id="ledger-foot"></div>
+          </section>
+
+          <section class="guard-banner" id="guard" aria-label="Budget Guard">
+            <p style="margin:0 0 4px;font-weight:700">Budget Guard · ROI Gate</p>
+            <h2>Kite × SERV Budget Guard</h2>
+            <p style="margin:0 0 14px">Every paid call gets an ALLOW, SKIP or BLOCK verdict before payment, and every verdict is written to the hash-chained receipt log.</p>
+            <div class="pills" id="guard-pills"></div>
+            <button class="btn-white" id="banner-verify" type="button">Verify Receipts</button>
+            <p id="verify-result" style="margin:12px 0 0;font-weight:700"></p>
+          </section>
+        </div>
       </div>
-      <p class="empty" id="receipt-empty">No receipts yet.</p>
+
       <footer>
-        Scores are assistive. Listings can be scams. This agent does not apply and does not send funds to a bounty.
-        Dry-run receipts are fixtures. SERV plans and scores; Kite Passport is what pays for Agent402 calls.
+        <p>Scores are assistive. Listings can be scams. This agent does not apply and does not send funds to a bounty.</p>
+        <p>Dry-run receipts are fixtures. SERV plans and scores; Kite Passport is what pays for Agent402 calls.</p>
       </footer>
-    </main>
+    </div>
+    <noscript>This dashboard needs JavaScript to load the local digest and receipts.</noscript>
     <script>
       const $ = (id) => document.getElementById(id);
       let polling = null;
+      let lastState = null;
+      let filter = "all";
 
-      function el(tag, text) {
+      function el(tag, text, className) {
         const node = document.createElement(tag);
-        if (text !== undefined) node.textContent = text;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        if (className) node.className = className;
         return node;
       }
-      function safeLink(href, label) {
+      function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+      function safeLink(href, label, className) {
         const a = document.createElement("a");
         try {
           const url = new URL(href);
           if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("bad");
           a.href = url.toString();
-        } catch {
-          a.removeAttribute("href");
-        }
+        } catch { a.removeAttribute("href"); }
         a.target = "_blank";
         a.rel = "noreferrer noopener";
         a.textContent = label;
+        if (className) a.className = className;
         return a;
       }
       function money(n) {
         if (typeof n !== "number" || !Number.isFinite(n)) return "—";
-        return `$${n.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")}`;
+        return "$" + n.toFixed(4).replace(/0+$/, "").replace(/\.$/, ".00");
       }
-      function clear(node) {
-        while (node.firstChild) node.removeChild(node.firstChild);
+      function pill(text, kind) { return el("span", text, "pill" + (kind ? " " + kind : "")); }
+      function verdictPill(receipt) {
+        const v = receipt.guardVerdict;
+        if (v === "ALLOW") return pill("ALLOW", "beige");
+        if (v === "SKIP") return pill("SKIP", "skip");
+        if (v === "BLOCK") return pill("BLOCK", "block");
+        return pill(receipt.outcome || "—");
+      }
+      function targetLabel(url) {
+        try {
+          const u = new URL(url);
+          return u.hostname + (u.pathname === "/" ? "" : u.pathname);
+        } catch { return url || ""; }
+      }
+      function shortHash(hash) {
+        if (!hash) return "—";
+        return hash.length > 12 ? hash.slice(0, 6) + "…" + hash.slice(-4) : hash;
+      }
+      function icon(pathData) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("width", "18"); svg.setAttribute("height", "18");
+        svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "#18181b"); svg.setAttribute("stroke-width", "2");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", pathData);
+        svg.appendChild(path);
+        return svg;
+      }
+
+      function renderChips(state) {
+        const chips = $("chips");
+        clear(chips);
+        const c = state.criteria || {};
+        const items = [
+          ["Chain", (c.chains || []).join(", ") || "—"],
+          ["Entry", c.entryCost || "—"],
+          ["Categories", (c.categories || []).join(", ") || "—"],
+          ["Max effort", c.maxEffortMinutes ? c.maxEffortMinutes + " min" : "—"],
+          ["Tool budget", money(c.budgetUsd)],
+        ];
+        for (const [label, value] of items) {
+          const chip = el("span", null, "chip");
+          chip.append(el("b", label + ": "), document.createTextNode(value));
+          chips.appendChild(chip);
+        }
+        const edit = el("span", null, "chip");
+        const btn = el("button", "Edit criteria");
+        btn.type = "button";
+        btn.addEventListener("click", () => $("drawer").classList.toggle("open"));
+        edit.appendChild(btn);
+        chips.appendChild(edit);
+      }
+
+      function renderHero(state) {
+        const card = $("hero-card");
+        clear(card);
+        const top = state.digest && state.digest.opportunities && state.digest.opportunities[0];
+        const head = el("div", null, "card-head");
+        head.appendChild(el("h2", top ? "#01 Top Pick" : "Top Pick"));
+        const actions = el("div");
+        const shield = el("button", null, "btn-circle");
+        shield.type = "button"; shield.title = "Verify Receipts"; shield.setAttribute("aria-label", "Verify Receipts");
+        shield.appendChild(icon("M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"));
+        shield.addEventListener("click", verifyReceipts);
+        const play = el("button", null, "btn-circle");
+        play.type = "button";
+        play.title = state.running ? "Stop" : "Run Scout";
+        play.setAttribute("aria-label", play.title);
+        play.appendChild(icon(state.running ? "M7 7h10v10H7z" : "M8 5v14l11-7z"));
+        play.addEventListener("click", () => (state.running ? stopRun() : startRun()));
+        actions.append(shield, document.createTextNode(" "), play);
+        head.appendChild(actions);
+        card.appendChild(head);
+        if (!top) {
+          card.appendChild(el("p", "No run yet. Run Scout to rank bounties inside the budget cap.", "muted"));
+          return;
+        }
+        const hero = el("div", null, "hero");
+        const art = el("div", null, "hero-art");
+        art.append(pill("Top pick", "beige"), el("div", "01", "rank"));
+        hero.appendChild(art);
+        const body = el("div");
+        body.appendChild(el("p", (top.category || "bounty") + " · " + (top.sourceHost || ""), "muted"));
+        body.appendChild(el("h2", top.title));
+        body.appendChild(safeLink(top.url, top.sourceHost || top.url));
+        const bar = el("div", null, "scorebar");
+        const fill = el("span");
+        fill.style.width = Math.max(0, Math.min(10, top.scores.overall)) * 10 + "%";
+        bar.appendChild(fill);
+        body.appendChild(bar);
+        body.appendChild(el("p", "Score " + top.scores.overall.toFixed(2) + " / 10", "muted num"));
+        const pills = el("div", null, "pills");
+        pills.append(
+          pill("Reward " + (top.rewardText || "n/a")),
+          pill("Entry " + (top.entryCostText || "n/a")),
+          pill("Effort ~" + (top.effortMinutesEstimate ?? "?") + " min"),
+          pill("Deadline " + (top.deadline || "n/a")),
+          pill("Legitimacy " + top.scores.legitimacy),
+        );
+        body.appendChild(pills);
+        const why = el("p");
+        why.append(el("b", "Why: "), document.createTextNode(top.rationale || ""));
+        body.appendChild(why);
+        body.appendChild(safeLink(top.url, "Open bounty ↗", "btn-black"));
+        hero.appendChild(body);
+        card.appendChild(hero);
+      }
+
+      function renderRanked(state) {
+        const ranked = (state.digest && state.digest.opportunities) || [];
+        const dropped = (state.digest && state.digest.dropped) || [];
+        const tabs = $("tabs");
+        clear(tabs);
+        for (const [key, label, count] of [["all", "All", ranked.length + dropped.length], ["ranked", "Ranked", ranked.length], ["dropped", "Dropped", dropped.length]]) {
+          const tab = el("button", label + " (" + count + ")", "tab" + (filter === key ? " active" : ""));
+          tab.type = "button";
+          tab.addEventListener("click", () => { filter = key; renderRanked(state); });
+          tabs.appendChild(tab);
+        }
+        const grid = $("ranked-grid");
+        clear(grid);
+        if (!ranked.length && !dropped.length) {
+          grid.appendChild(el("p", "No bounties yet. Run Scout first.", "muted"));
+          return;
+        }
+        if (filter !== "dropped") {
+          ranked.slice(1).forEach((item, i) => {
+            const card = el("article", null, "mini");
+            card.appendChild(el("p", "#" + String(i + 2).padStart(2, "0") + " · " + item.scores.overall.toFixed(2), "muted num"));
+            card.appendChild(el("h3", item.title));
+            card.appendChild(safeLink(item.url, item.sourceHost || item.url));
+            const pills = el("div", null, "pills");
+            pills.append(
+              pill(item.category || "bounty"),
+              pill("Entry " + (item.entryCostText || "n/a")),
+              pill("~" + (item.effortMinutesEstimate ?? "?") + " min"),
+              pill(item.rewardText || "reward n/a"),
+            );
+            card.appendChild(pills);
+            const bar = el("div", null, "scorebar");
+            const fill = el("span");
+            fill.style.width = Math.max(0, Math.min(10, item.scores.overall)) * 10 + "%";
+            bar.appendChild(fill);
+            card.appendChild(bar);
+            grid.appendChild(card);
+          });
+        }
+        if (filter !== "ranked") {
+          for (const item of dropped) {
+            const card = el("article", null, "mini dropped");
+            card.appendChild(pill("⚠ Dropped", "block"));
+            card.appendChild(el("h3", item.title));
+            card.appendChild(safeLink(item.url, targetLabel(item.url)));
+            if (item.legitimacy !== undefined) card.appendChild(el("p", "Legitimacy " + item.legitimacy, "muted num"));
+            card.appendChild(el("p", item.reason));
+            card.appendChild(el("p", "Listings can be scams — do not send funds.", "muted"));
+            grid.appendChild(card);
+          }
+        }
+      }
+
+      function capsule(label, valueText, ratio, violet) {
+        const wrap = el("div");
+        const head = el("div", null, "meter-label");
+        head.append(el("span", label), el("span", valueText, "num"));
+        const cap = el("div", null, "capsule" + (violet ? " violet" : ""));
+        const fill = el("span");
+        fill.style.width = Math.max(0, Math.min(1, ratio || 0)) * 100 + "%";
+        cap.appendChild(fill);
+        wrap.append(head, cap);
+        return wrap;
+      }
+
+      function renderChain(state) {
+        const card = $("chain-card");
+        clear(card);
+        const chain = state.chain || { valid: true, count: 0, headHash: null, brokenAtIndex: null, reason: null };
+        const head = el("div", null, "card-head");
+        const titleWrap = el("div");
+        titleWrap.appendChild(el("h2", "Receipt Chain Verified"));
+        titleWrap.appendChild(el("p", "head " + shortHash(chain.headHash), "muted"));
+        head.appendChild(titleWrap);
+        head.appendChild(chain.valid ? pill("SHA-256 VERIFIED", "beige") : pill("CHAIN BROKEN", "block"));
+        card.appendChild(head);
+        const countRow = el("div");
+        countRow.append(el("span", chain.count, "big-count num"), document.createTextNode(" ⚡ receipts"));
+        card.appendChild(countRow);
+        if (!chain.valid) {
+          card.appendChild(el("p", "Broken at #" + chain.brokenAtIndex + " (" + chain.reason + ")", "muted"));
+        }
+        const nodes = el("div", null, "chain-nodes");
+        (state.receipts || []).forEach((receipt, i) => {
+          const node = el("div", null, "node" + (receipt.guardVerdict === "SKIP" ? " skip" : receipt.guardVerdict === "BLOCK" ? " block" : ""));
+          node.append(el("i"), document.createTextNode(String(i + 1).padStart(2, "0")));
+          nodes.appendChild(node);
+        });
+        card.appendChild(nodes);
+        const v = (state.guard && state.guard.verdicts) || { allow: 0, skip: 0, block: 0 };
+        const legend = el("div", null, "legend");
+        legend.append(el("span", "ALLOW " + v.allow), el("span", "SKIP " + v.skip), el("span", "BLOCK " + v.block));
+        card.appendChild(legend);
+        const budget = state.budget || {};
+        const daily = state.daily || {};
+        const savings = (state.receipts || [])
+          .filter((r) => r.guardVerdict === "SKIP" || r.guardVerdict === "BLOCK")
+          .reduce((sum, r) => sum + (r.listPriceUsd || 0), 0);
+        const top = state.digest && state.digest.opportunities && state.digest.opportunities[0];
+        const meters = el("div", null, "meters");
+        meters.append(
+          capsule("Run Cap", money(budget.spentUsd) + " / " + money(budget.capUsd), budget.capUsd ? budget.spentUsd / budget.capUsd : 0),
+          capsule("Daily UTC Cap", money(daily.spentUsd) + " / " + money(daily.capUsd), daily.capUsd ? daily.spentUsd / daily.capUsd : 0),
+          capsule("SKIP Savings", money(savings), budget.capUsd ? savings / budget.capUsd : 0, true),
+          capsule("Top Bounty ROI", top ? top.scores.overall.toFixed(2) + " / 10" : "—", top ? top.scores.overall / 10 : 0, true),
+        );
+        card.appendChild(meters);
+      }
+
+      function renderLedger(state) {
+        const rows = $("ledger-rows");
+        clear(rows);
+        const receipts = state.receipts || [];
+        $("ledger-pill").textContent = state.chain && !state.chain.valid ? "CHAIN BROKEN" : "CHAIN INTACT";
+        $("ledger-pill").className = "pill " + (state.chain && !state.chain.valid ? "block" : "beige");
+        if (!receipts.length) rows.appendChild(el("p", "No receipts yet.", "muted"));
+        let paidCount = 0;
+        let totalPaid = 0;
+        receipts.forEach((receipt, i) => {
+          const paid = receipt.paidAmount ? Number(receipt.paidAmount) : NaN;
+          const isPaid = Number.isFinite(paid) && paid > 0;
+          if (isPaid) { paidCount += 1; totalPaid += paid; }
+          const row = el("div", null, "ledger-row");
+          row.appendChild(el("span", String(i + 1).padStart(2, "0"), "muted num"));
+          const main = el("div");
+          const title = el("div");
+          title.append(el("span", receipt.tool, "tool"), document.createTextNode("  "), verdictPill(receipt));
+          main.appendChild(title);
+          main.appendChild(el("div", targetLabel(receipt.url), "target"));
+          const reason = [receipt.guardReason, receipt.detail].filter(Boolean).join(" · ");
+          if (reason) main.appendChild(el("div", reason, "reason"));
+          row.appendChild(main);
+          row.appendChild(el("span", isPaid ? money(paid) : "—", "paid num"));
+          rows.appendChild(row);
+        });
+        const foot = $("ledger-foot");
+        clear(foot);
+        foot.append(
+          el("span", paidCount + " paid · " + (receipts.length - paidCount) + " not sent"),
+          el("span", "Total paid " + money(totalPaid), "num"),
+        );
       }
 
       function render(state) {
+        lastState = state;
         const live = state.mode === "live";
-        $("mode").textContent = live ? "LIVE" : "DRY RUN";
-        $("mode").className = live ? "badge live" : "badge";
+        const modePill = $("mode-pill");
+        modePill.textContent = live ? "LIVE" : "DRY-RUN";
+        modePill.className = "pill " + (live ? "rose" : "beige");
+        $("nav-run").textContent = state.running ? "Stop" : "Run Scout";
+        const ranked = (state.digest && state.digest.opportunities) || [];
+        const budget = state.budget || {};
+        $("subline").textContent = state.digest
+          ? (live ? "Live digest" : "Dry-run digest") + " · " + ranked.length + " ranked bounties · " + money(budget.spentUsd) + " spent of " + money(budget.capUsd) + " cap"
+          : "No run yet — hit Run Scout to rank bounties inside the budget cap.";
         const banner = $("banner");
-        const stopped = state.stoppedReason || state.digest?.stoppedReason;
-        if (state.error) {
-          banner.textContent = state.error;
-          banner.className = "banner show";
-        } else if (stopped) {
-          banner.textContent = `Spending stopped (${stopped}). The last digest stays visible.`;
-          banner.className = "banner show";
-        } else if (state.running) {
-          banner.textContent = "Run in progress. Receipts update as each paid call returns.";
-          banner.className = "banner show";
+        const stopped = state.stoppedReason || (state.digest && state.digest.stoppedReason);
+        if (state.error) { banner.textContent = state.error; banner.className = "banner show"; }
+        else if (stopped) { banner.textContent = "Spending stopped (" + stopped + "). The last digest stays visible."; banner.className = "banner show"; }
+        else if (state.running) { banner.textContent = "Run in progress. Receipts update as each paid call returns."; banner.className = "banner show"; }
+        else { banner.className = "banner"; banner.textContent = ""; }
+        renderChips(state);
+        $("kpi-run").textContent = state.digest ? money(budget.spentUsd) : "—";
+        $("kpi-run-hint").textContent = "of " + money(budget.capUsd) + " cap";
+        const daily = state.daily || {};
+        $("kpi-daily").textContent = money(daily.spentUsd);
+        $("kpi-daily-hint").textContent = "of " + money(daily.capUsd) + " · " + (daily.utcDate || "");
+        const v = (state.guard && state.guard.verdicts) || { allow: 0, skip: 0, block: 0 };
+        $("kpi-verdicts").textContent = v.allow + " / " + v.skip + " / " + v.block;
+        const chain = state.chain || { valid: true, count: 0, brokenAtIndex: null };
+        const kpiChain = $("kpi-chain");
+        if (chain.valid) {
+          kpiChain.textContent = chain.count;
+          kpiChain.className = "value num";
+          $("kpi-chain-hint").textContent = "SHA-256";
         } else {
-          banner.className = "banner";
-          banner.textContent = "";
+          kpiChain.textContent = "BROKEN at #" + chain.brokenAtIndex;
+          kpiChain.className = "value num broken";
+          $("kpi-chain-hint").textContent = "hash chain invalid";
         }
-        const budget = state.digest?.budget || state.budget;
-        const cap = budget.capUsd || 0;
-        const spent = budget.spentUsd || 0;
-        const pct = cap > 0 ? Math.min(100, (spent / cap) * 100) : 0;
-        $("meter").style.width = `${pct}%`;
-        $("spent-label").textContent = `Spent ${money(spent)}`;
-        $("cap-label").textContent = `Cap ${money(cap)}`;
-        $("budget-nums").textContent = `Remaining ${money(budget.remainingUsd)} · per tx ${money(budget.perTxCapUsd)} · slack ${money(budget.slackUsd)} · session opened ${money(budget.sessionCapUsd)}`;
-        $("run").disabled = state.running;
-        $("summary").textContent = state.digest?.summary || (state.running ? "Planning searches…" : "Run a scout to plan paid lookups under the cap.");
+        renderHero(state);
+        renderRanked(state);
+        $("summary").textContent = (state.digest && state.digest.summary) || (state.running ? "Planning searches…" : "Run a scout to plan paid lookups under the cap.");
         const decisions = $("decisions");
         clear(decisions);
-        for (const line of state.digest?.decisions || []) decisions.appendChild(el("li", line));
-        $("warnings").textContent = (state.digest?.warnings || []).join(" ");
-        const cards = $("cards");
-        clear(cards);
-        for (const item of state.digest?.opportunities || []) {
-          const card = el("article");
-          card.className = "card";
-          const score = el("div", item.scores.overall.toFixed(2));
-          score.className = "score";
-          card.appendChild(score);
-          card.appendChild(el("h2", item.title));
-          const meta = el("p");
-          meta.className = "meta";
-          meta.append(
-            `${item.chain || "chain n/a"} · ${item.category || "category n/a"} · ${item.rewardText || "reward n/a"}`,
-            el("br"),
-            `Deadline ${item.deadline || "n/a"} · ~${item.effortMinutesEstimate ?? "?"} min · ${item.entryCostText || "entry n/a"}`,
-          );
-          card.appendChild(meta);
-          card.appendChild(safeLink(item.url, item.sourceHost || item.url));
-          const bars = el("div");
-          bars.className = "bars";
-          for (const key of ["effort", "cost", "reward", "deadline", "legitimacy"]) {
-            const cell = el("div", key);
-            const track = document.createElement("i");
-            const fill = document.createElement("span");
-            fill.style.width = `${Math.max(0, Math.min(10, item.scores[key])) * 10}%`;
-            track.appendChild(fill);
-            cell.appendChild(track);
-            bars.appendChild(cell);
-          }
-          card.appendChild(bars);
-          const details = document.createElement("details");
-          details.appendChild(el("summary", "Rationale and evidence"));
-          details.appendChild(el("p", item.rationale));
-          if (item.rewardUsdEstimate !== undefined) {
-            details.appendChild(el("p", `Model reward estimate ${money(item.rewardUsdEstimate)} — not a quote.`));
-          }
-          details.appendChild(el("p", `Receipts: ${(item.evidenceReceiptIds || []).join(", ") || "none"}`));
-          card.appendChild(details);
-          cards.appendChild(card);
-        }
-        const dropped = state.digest?.dropped || [];
-        $("dropped-wrap").hidden = dropped.length === 0;
-        const droppedList = $("dropped");
-        clear(droppedList);
-        for (const item of dropped) {
+        ((state.digest && state.digest.decisions) || []).forEach((line, i) => {
           const li = el("li");
-          li.append(`${item.title} — `, safeLink(item.url, item.url), ` ${item.reason}`);
-          droppedList.appendChild(li);
-        }
-        const body = $("receipts");
-        clear(body);
-        const receipts = state.receipts || [];
-        $("receipt-empty").hidden = receipts.length > 0;
-        for (const receipt of receipts) {
-          const tr = document.createElement("tr");
-          if (receipt.outcome === "skipped_budget" || receipt.outcome === "replayed") tr.className = "skipped";
-          if (receipt.outcome === "failed" || receipt.outcome === "session_exhausted") tr.className = "failed";
-          const cells = [
-            receipt.ts?.replace("T", " ").replace("Z", "") || "",
-            receipt.tool,
-            receipt.url,
-            receipt.listPriceUsd === undefined ? "" : money(receipt.listPriceUsd),
-            receipt.paidAmount || "",
-            receipt.spentTotal || "",
-            `${receipt.outcome}${receipt.merchantStatus ? " " + receipt.merchantStatus : ""}`,
-            [receipt.txReference, receipt.errorCode, receipt.detail].filter(Boolean).join(" · "),
-          ];
-          cells.forEach((value, index) => {
-            const td = el("td", value);
-            if (index === 2) td.className = "url";
-            td.title = String(value);
-            tr.appendChild(td);
-          });
-          body.appendChild(tr);
-        }
-        if (!state.running && state.digest?.criteria) {
-          $("chains").value = state.digest.criteria.chains.join(",");
-          $("entry").value = state.digest.criteria.entryCost;
-          $("categories").value = state.digest.criteria.categories.join(",");
-          $("effort").value = String(state.digest.criteria.maxEffortMinutes);
-          $("budget").value = String(state.digest.criteria.budgetUsd);
-          $("notes").value = state.digest.criteria.extraNotes || "";
+          li.append(el("span", i + 1, "dec-num" + (/skip/i.test(line) ? " skip" : "")), el("span", line));
+          decisions.appendChild(li);
+        });
+        $("warnings").textContent = ((state.digest && state.digest.warnings) || []).join(" ");
+        renderChain(state);
+        renderLedger(state);
+        const guardPills = $("guard-pills");
+        clear(guardPills);
+        guardPills.append(
+          pill("Per-tx " + money(budget.perTxCapUsd)),
+          pill("Min ROI " + ((state.guard && state.guard.minRoiScore) ?? "—")),
+          pill("Slack " + money(budget.slackUsd)),
+        );
+        if (!state.running && state.criteria) {
+          $("chains").value = (state.criteria.chains || []).join(",");
+          $("entry").value = state.criteria.entryCost || "free_or_gas";
+          $("categories").value = (state.criteria.categories || []).join(",");
+          $("effort").value = String(state.criteria.maxEffortMinutes ?? 30);
+          $("budget").value = String(state.criteria.budgetUsd ?? 0.25);
+          $("notes").value = state.criteria.extraNotes || "";
         }
       }
 
@@ -400,24 +651,17 @@
         render(state);
         return state;
       }
-
       function watch() {
         if (polling) return;
         polling = setInterval(async () => {
           const state = await refresh();
-          if (!state.running && polling) {
-            clearInterval(polling);
-            polling = null;
-          }
+          if (!state.running && polling) { clearInterval(polling); polling = null; }
         }, 400);
       }
-
-      $("form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const state = await refresh();
+      async function startRun() {
+        const state = lastState || (await refresh());
         if (state.mode === "live") {
-          const budget = $("budget").value;
-          const ok = window.confirm(`Run a live scout? Paid Agent402 calls will use the Kite session, capped around $${budget}.`);
+          const ok = window.confirm("Run a live scout? Paid Agent402 calls will use the Kite session, capped around $" + $("budget").value + ".");
           if (!ok) return;
         }
         const body = {
@@ -441,16 +685,26 @@
         }
         watch();
         await refresh();
-      });
-      $("stop").addEventListener("click", async () => {
+      }
+      async function stopRun() {
         await fetch("/api/stop", { method: "POST" });
         await refresh();
-      });
+      }
+      async function verifyReceipts() {
+        const res = await fetch("/api/receipts/verify");
+        const result = await res.json();
+        $("verify-result").textContent = result.valid
+          ? "Verified: " + result.count + " receipts, head " + shortHash(result.headHash)
+          : "Chain broken at #" + result.brokenAtIndex + " (" + result.reason + ")";
+        await refresh();
+      }
+      $("form").addEventListener("submit", async (event) => { event.preventDefault(); await startRun(); });
+      $("nav-run").addEventListener("click", () => (lastState && lastState.running ? stopRun() : startRun()));
+      $("banner-verify").addEventListener("click", verifyReceipts);
       refresh().catch((err) => {
         $("banner").textContent = err instanceof Error ? err.message : "Could not load state.";
         $("banner").className = "banner show";
       });
     </script>
-    <noscript>This dashboard needs JavaScript to load the local digest and receipts.</noscript>
   </body>
 </html>
