@@ -8,6 +8,7 @@ import { activateStoredSession, readStoredSession, writeStoredSession } from "./
 import { formatUsd } from "./money.js";
 import { createRuntime } from "./runtime.js";
 import { loadLastRun, renderDigestMarkdown } from "./scout/digest.js";
+import { verifyReceiptChain } from "./kite/budget.js";
 import { errorMessage, stripSecrets } from "./secrets.js";
 import { startServer } from "./server/app.js";
 import type { RunOverrides } from "./runtime.js";
@@ -19,6 +20,7 @@ Usage:
                    [--categories contest,creative,defi,gigs] [--max-effort 30]
                    [--notes text] [--dry-run | --live]
   bounty-scout digest
+  bounty-scout receipts verify
   bounty-scout serve [--port 8787] [--host 127.0.0.1]
   bounty-scout session create [--dry-run] [--no-wait]
   bounty-scout session status
@@ -103,6 +105,11 @@ async function cmdRun(argv: string[]): Promise<void> {
   console.log(
     `Spent ${formatUsd(record.digest.budget.spentUsd)} of ${formatUsd(record.digest.budget.capUsd)}.`,
   );
+  const verdicts = { ALLOW: 0, SKIP: 0, BLOCK: 0 };
+  for (const receipt of record.receipts) {
+    if (receipt.guardVerdict) verdicts[receipt.guardVerdict] += 1;
+  }
+  console.log(`Guard verdicts: ALLOW ${verdicts.ALLOW}, SKIP ${verdicts.SKIP}, BLOCK ${verdicts.BLOCK}.`);
   record.digest.opportunities.slice(0, 5).forEach((item, index) => {
     console.log(`${index + 1}. ${item.scores.overall.toFixed(2)}  ${item.title}`);
     console.log(`   ${item.url}`);
@@ -122,6 +129,26 @@ function cmdDigest(): void {
     return;
   }
   console.log(renderDigestMarkdown(last.digest, last.receipts));
+}
+
+function cmdReceipts(argv: string[]): void {
+  if (argv[0] !== "verify") {
+    throw new Error('Unknown receipts command. Use "receipts verify".');
+  }
+  const config = loadConfig();
+  const last = loadLastRun(config.dataDir);
+  if (!last) {
+    console.error("No run yet. Run: pnpm scout run");
+    process.exitCode = 1;
+    return;
+  }
+  const result = verifyReceiptChain(last.receipts);
+  if (result.ok) {
+    console.log(`OK: ${last.receipts.length} receipts, hash chain valid.`);
+    return;
+  }
+  console.error(`FAIL: receipt ${result.index} (${result.reason}).`);
+  process.exitCode = 1;
 }
 
 async function cmdServe(argv: string[]): Promise<void> {
@@ -259,6 +286,7 @@ async function main(): Promise<void> {
   }
   if (command === "run") return cmdRun(argv.slice(1));
   if (command === "digest") return cmdDigest();
+  if (command === "receipts") return cmdReceipts(argv.slice(1));
   if (command === "serve") return cmdServe(argv.slice(1));
   if (command === "session") return cmdSession(argv.slice(1));
   throw new Error(`Unknown command "${command}".\n${HELP}`);
