@@ -69,4 +69,63 @@ describe("dashboard API", () => {
     const receiptRoute = await (await server.request("/api/receipts")).json();
     assert.ok(Array.isArray(receiptRoute.receipts));
   });
+
+  it("exposes daily cap, guard verdicts and chain verification", async () => {
+    const server = app();
+    const before = (await (await server.request("/api/state")).json()) as {
+      chain: { valid: boolean; count: number; headHash: string | null };
+      guard: { verdicts: { allow: number; skip: number; block: number } };
+    };
+    assert.deepEqual(before.chain, { valid: true, count: 0, headHash: null, brokenAtIndex: null, reason: null });
+    assert.deepEqual(before.guard.verdicts, { allow: 0, skip: 0, block: 0 });
+
+    const started = await server.request("/api/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chains: "solana", budgetUsd: 0.25 }),
+    });
+    assert.equal(started.status, 202);
+    const state = await waitForIdle(server) as {
+      mode: string; digest: unknown; budget: unknown; criteria: unknown; catalog: unknown;
+      receipts: Array<{ hash?: string; guardVerdict?: string }>;
+      daily: { spentUsd: number; capUsd: number; utcDate: string };
+      chain: { valid: boolean; count: number; headHash: string | null; brokenAtIndex: number | null };
+      guard: { minRoiScore: number; roiGateEnabled: boolean; verdicts: { allow: number; skip: number; block: number } };
+    };
+    for (const field of ["mode", "digest", "receipts", "budget", "criteria", "catalog"]) {
+      assert.ok(field in state, field);
+    }
+    assert.equal(state.daily.capUsd, 1);
+    assert.ok(state.daily.spentUsd >= 0);
+    assert.match(state.daily.utcDate, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(state.chain.valid, true);
+    assert.equal(state.chain.count, state.receipts.length);
+    assert.equal(state.chain.headHash, state.receipts[state.receipts.length - 1]?.hash);
+    assert.equal(state.chain.brokenAtIndex, null);
+    assert.equal(state.guard.minRoiScore, 1);
+    const counted = { allow: 0, skip: 0, block: 0 };
+    for (const receipt of state.receipts) {
+      if (receipt.guardVerdict === "ALLOW") counted.allow += 1;
+      else if (receipt.guardVerdict === "SKIP") counted.skip += 1;
+      else if (receipt.guardVerdict === "BLOCK") counted.block += 1;
+    }
+    assert.deepEqual(state.guard.verdicts, counted);
+
+    const verifyRes = await server.request("/api/receipts/verify");
+    assert.equal(verifyRes.status, 200);
+    assert.deepEqual(await verifyRes.json(), state.chain);
+  });
+
+  it("serves the guard console without external URLs", async () => {
+    const server = app();
+    const html = await (await server.request("/")).text();
+    assert.match(html, /Bounty Scout/);
+    assert.match(html, /Receipts/);
+    assert.equal(html.includes('src="http'), false);
+    assert.equal(html.includes('href="http'), false);
+    assert.equal(html.includes("@import"), false);
+    assert.match(html, /Verify Receipts/);
+    assert.match(html, /Budget Guard/);
+    assert.match(html, /\/api\/receipts\/verify/);
+  });
 });
