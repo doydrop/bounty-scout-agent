@@ -5,6 +5,8 @@ import type { AppConfig } from "../config.js";
 import { parseCategories, parseChains, parseEntryCost } from "../config.js";
 import { createRuntime, type RunOverrides } from "../runtime.js";
 import { loadLastRun } from "../scout/digest.js";
+import { readDailySpendUsd } from "../kite/daily-ledger.js";
+import { verifyReceiptChain } from "../kite/budget.js";
 import { errorMessage } from "../secrets.js";
 import { TOOL_CATALOG } from "../tools/catalog.js";
 import type { Digest, SpendReceipt } from "../types.js";
@@ -53,7 +55,26 @@ export function createApp(config: AppConfig): Hono {
   let abort: AbortController | null = null;
   const secrets = [config.servApiKey, config.kiteAgentToken].filter((value): value is string => Boolean(value));
 
-  const snapshot = () => ({
+  const chainInfo = () => {
+    const result = verifyReceiptChain(state.receipts);
+    return {
+      valid: result.ok,
+      count: state.receipts.length,
+      headHash: state.receipts[state.receipts.length - 1]?.hash ?? null,
+      brokenAtIndex: result.ok ? null : result.index,
+      reason: result.ok ? null : result.reason,
+    };
+  };
+
+  const snapshot = () => {
+    const now = new Date();
+    const verdicts = { allow: 0, skip: 0, block: 0 };
+    for (const receipt of state.receipts) {
+      if (receipt.guardVerdict === "ALLOW") verdicts.allow += 1;
+      else if (receipt.guardVerdict === "SKIP") verdicts.skip += 1;
+      else if (receipt.guardVerdict === "BLOCK") verdicts.block += 1;
+    }
+    return {
     mode: config.mode,
     running: state.running,
     error: state.error ?? null,
@@ -78,7 +99,19 @@ export function createApp(config: AppConfig): Hono {
       defaultAllow: tool.defaultAllow,
     })),
     servModel: config.servModel,
-  });
+    daily: {
+      spentUsd: readDailySpendUsd(config.dataDir, now, config.mode, () => {}),
+      capUsd: config.dailyCapUsd,
+      utcDate: now.toISOString().slice(0, 10),
+    },
+    chain: chainInfo(),
+    guard: {
+      minRoiScore: config.minRoiScore,
+      roiGateEnabled: config.roiGateEnabled,
+      verdicts,
+    },
+    };
+  };
 
   const app = new Hono();
   app.use("*", async (c, next) => {
@@ -89,6 +122,7 @@ export function createApp(config: AppConfig): Hono {
   app.get("/api/state", (c) => c.json(snapshot()));
   app.get("/api/digest", (c) => c.json({ digest: state.digest ?? null }));
   app.get("/api/receipts", (c) => c.json({ receipts: state.receipts }));
+  app.get("/api/receipts/verify", (c) => c.json(chainInfo()));
   app.post("/api/run", async (c) => {
     if (state.running) return c.json({ error: "A run is already in progress." }, 409);
     let overrides: RunOverrides;
